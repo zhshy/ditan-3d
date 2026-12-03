@@ -388,33 +388,32 @@
     font-family:var(--serif);font-size:calc(12.5px * var(--ui-s));letter-spacing:.08em;color:#2b241d;
     overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   }
-  .pl-frame{position:relative;width:100%;aspect-ratio:16/9;background:#111}
-  .pl-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
-  .pl-loading{
-    position:absolute;inset:0;z-index:1;
+  .pl-body{display:flex;align-items:center;gap:13px;padding:14px 14px 8px}
+  .pl-play{
+    width:40px;height:40px;flex:none;border-radius:50%;
+    border:1px solid var(--red);color:var(--red);
     display:grid;place-items:center;
-    background:#1b1712;color:#bfb3a0;
-    font-size:calc(11px * var(--ui-s));letter-spacing:.18em;
+    font-size:13px;line-height:1;padding-left:2px;
+    transition:background .2s,color .2s;
   }
-  .pl-bar{height:2px;background:rgba(120,102,78,.16);position:relative;overflow:hidden}
-  .pl-bar i{position:absolute;left:0;top:0;height:100%;width:0;background:var(--red)}
-  .pl-done{
-    position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:11px;
-    background:rgba(30,24,17,.84);color:#f5efe2;
+  .pl-play:hover{background:var(--red);color:#fdf8ec}
+  .pl-track{position:relative;flex:1;height:24px;display:flex;align-items:center}
+  .pl-track i{position:absolute;display:block;font-style:normal}
+  .pl-base{left:0;right:0;height:3px;background:rgba(120,102,78,.2)}
+  .pl-seg{height:3px;background:rgba(168,68,46,.30);left:0;right:0}
+  .pl-head{
+    width:2px;height:14px;background:var(--red);left:0;
+    top:50%;transform:translate(-1px,-50%);
   }
-  .pl-done button{
-    border:1px solid rgba(245,239,226,.55);padding:7px 20px;
-    font-family:var(--serif);font-size:calc(12px * var(--ui-s));letter-spacing:.18em;text-indent:.18em;color:#f5efe2;
-    transition:background .25s,color .25s;
+  .pl-time{
+    flex:none;font-size:calc(10.5px * var(--ui-s));color:var(--ink-3);
+    font-variant-numeric:tabular-nums;letter-spacing:.04em;
   }
-  .pl-done button:hover{background:#f5efe2;color:#2a231c}
-  .pl-done span{font-size:calc(9.5px * var(--ui-s));letter-spacing:.16em;opacity:.62}
   .pl-foot{
-    margin:0;padding:8px 12px 10px;
+    margin:0;padding:2px 14px 12px;
     font-size:calc(9.5px * var(--ui-s));line-height:1.65;letter-spacing:.02em;color:var(--ink-3);
   }
   .pl-foot a{color:var(--ink-2);text-decoration:underline;text-underline-offset:2px}
-  /* 播放器占右下角，卡片让到它上方，不横移到画面正中挡景 */
   #card.shift{bottom:352px;max-height:min(calc(100vh - 420px),300px)}
 
   /* 原声清单 */
@@ -617,13 +616,22 @@
   <p class="ix-foot" id="voice-note"></p>
 </aside>
 
+<audio id="audio" preload="auto"></audio>
+
 <div id="player" aria-label="原声播放器">
   <div class="pl-top">
     <span class="pl-t" id="pl-t">史铁生原声</span>
     <button class="card-x" id="pl-x" aria-label="关闭">×</button>
   </div>
-  <div class="pl-frame" id="pl-frame"></div>
-  <div class="pl-bar"><i id="pl-prog"></i></div>
+  <div class="pl-body">
+    <button class="pl-play" id="pl-play" aria-label="播放或暂停">▶</button>
+    <div class="pl-track" id="pl-track">
+      <i class="pl-base"></i>
+      <i class="pl-seg" id="pl-seg"></i>
+      <i class="pl-head" id="pl-head"></i>
+    </div>
+    <span class="pl-time" id="pl-time">0:00</span>
+  </div>
   <p class="pl-foot" id="pl-foot"></p>
 </div>
 

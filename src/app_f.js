@@ -58,105 +58,92 @@ function togglePanel(sel) {
   $(sel).classList.contains('open') ? closePanel(sel) : openPanel(sel);
 }
 
-/* ── 史铁生原声 ───────────────────────────────────────────────────────── */
+/* ── 史铁生原声：每段一个独立音频文件 ───────────────────────────────────
+   不靠 currentTime 跳转。python -m http.server 不支持 Range 请求，
+   浏览器对这类资源无法 seek，给 currentTime 赋值会被直接忽略（实测返回 0）。
+   所以音频在构建时已按句切成独立文件，每段从 0 播起，什么服务器都能用。 */
 const playerEl = $('#player');
-const plFrame = $('#pl-frame');
+const audioEl = $('#audio');
+let curClip = null;
 
-function playerSrc(clip) {
-  const p = new URLSearchParams({
-    bvid: VOICE.bvid,
-    cid: VOICE.cid,
-    aid: VOICE.aid,
-    autoplay: '1',
-    t: String(clip.at),
-    danmaku: '0',
-    high_quality: '1',
-    as_wide: '1',
-  });
-  return `https://player.bilibili.com/player.html?${p.toString()}`;
+function syncHead() {
+  const d = (audioEl.duration && isFinite(audioEl.duration)) ? audioEl.duration : (curClip ? curClip.dur : 1);
+  const p = Math.max(0, Math.min(1, audioEl.currentTime / d));
+  $('#pl-head').style.left = `${(p * 100).toFixed(2)}%`;
+  $('#pl-time').textContent = `${mmss(Math.floor(audioEl.currentTime))} / ${mmss(Math.round(d))}`;
 }
 
-let clipTimer = 0, clipRAF = 0, clipGuard = 0;
-
-function stopClip() {
-  clearTimeout(clipTimer); clipTimer = 0;
-  clearTimeout(clipGuard); clipGuard = 0;
-  cancelAnimationFrame(clipRAF); clipRAF = 0;
-}
-
-/* 播到该段落结束点：只能靠卸载 iframe 停声，B 站播放器不让外部暂停 */
-function finishClip(clip) {
-  stopClip();
-  $('#pl-prog').style.width = '100%';
-  plFrame.innerHTML =
-    `<div class="pl-done"><button id="pl-again">▶ 重播</button>`
-    + `<span>本段 ${clip.dur} 秒 · 已播完</span></div>`;
-  const again = $('#pl-again');
-  if (again) again.addEventListener('click', () => playClip(clip));
-}
-
-/* 播放器起来之后才开始计时，否则切片会把加载时间也算进去 */
-function beginClock(clip) {
-  clearTimeout(clipGuard); clipGuard = 0;
-  const t0 = performance.now();
-  const tick = () => {
-    const e = (performance.now() - t0) / 1000;
-    const p = Math.min(1, e / clip.dur);
-    $('#pl-prog').style.width = `${(p * 100).toFixed(1)}%`;
-    if (p < 1) clipRAF = requestAnimationFrame(tick);
-  };
-  clipRAF = requestAnimationFrame(tick);
-  clipTimer = setTimeout(() => finishClip(clip), clip.dur * 1000);
+function setPlayIcon(on) {
+  $('#pl-play').textContent = on ? '❚❚' : '▶';
 }
 
 function playClip(clip) {
-  if (!navigator.onLine) { openPanel('#voice'); return; }
-  stopClip();
+  curClip = clip;
   $('#pl-t').textContent = clip.name;
-  plFrame.innerHTML = '<div class="pl-loading" id="pl-loading">正在载入播放器</div>';
-  {
-    const ifr = document.createElement('iframe');
-    ifr.src = playerSrc(clip);
-    ifr.setAttribute('allow', 'autoplay; fullscreen; encrypted-media');
-    ifr.setAttribute('allowfullscreen', '');
-    ifr.setAttribute('scrolling', 'no');
-    ifr.setAttribute('frameborder', '0');
-    ifr.title = '史铁生原声';
-    ifr.addEventListener('load', () => {
-      const l = $('#pl-loading');
-      if (l) l.remove();
-    });
-    plFrame.appendChild(ifr);
-  }
-  $('#pl-prog').style.width = '0%';
   $('#pl-foot').innerHTML =
-    `本段 ${clip.dur} 秒，播完自动停 · UP 主 ${VOICE.up} · `
-    + `<a href="https://www.bilibili.com/video/${VOICE.bvid}/?t=${clip.at}" target="_blank" rel="noopener">原视频</a>`;
+    `本段 ${clip.dur} 秒 · 原片 ${mmss(clip.at)}–${mmss(clip.at + clip.dur)}`
+    + ' · 音频取自 B 站 BV1wP411U7Fu，已存本地，断网可听';
+
+  const same = audioEl.getAttribute('src') === clip.file;
+  if (!same) {
+    audioEl.setAttribute('src', clip.file);
+    audioEl.load();
+  } else {
+    audioEl.currentTime = 0;
+  }
+  $('#pl-head').style.left = '0%';
+  $('#pl-time').textContent = `0:00 / ${mmss(clip.dur)}`;
+
+  const p = audioEl.play();
+  if (p && p.catch) {
+    p.catch((err) => {
+      setPlayIcon(false);
+      if (err && err.name === 'NotAllowedError') {
+        $('#pl-foot').innerHTML = `本段 ${clip.dur} 秒 · 浏览器拦了自动播放，点 ▶ 开始`;
+        return;
+      }
+      $('#pl-foot').innerHTML =
+        `本地音频没找到（应有 ${clip.file}）· `
+        + `<a href="https://www.bilibili.com/video/${VOICE.bvid}/?t=${clip.at}" target="_blank" rel="noopener">先去 B 站听这段</a>`;
+    });
+  }
+
   playerEl.classList.add('open');
   cardEl.classList.add('shift');
   closePanel('#voice');
-
-  clipGuard = setTimeout(() => beginClock(clip), 2400);
 }
 
+audioEl.addEventListener('timeupdate', syncHead);
+audioEl.addEventListener('loadedmetadata', syncHead);
+audioEl.addEventListener('play', () => setPlayIcon(true));
+audioEl.addEventListener('pause', () => setPlayIcon(false));
+audioEl.addEventListener('ended', () => {
+  setPlayIcon(false);
+  if (curClip) $('#pl-foot').innerHTML = `本段 ${curClip.dur} 秒 · 已播完 · 再按 ▶ 从头听`;
+});
+
+$('#pl-play').addEventListener('click', () => {
+  if (!curClip) return;
+  if (!audioEl.paused) { audioEl.pause(); return; }
+  if (audioEl.ended || audioEl.currentTime >= (audioEl.duration || curClip.dur) - 0.25) {
+    audioEl.currentTime = 0;
+  }
+  audioEl.play();
+});
+
 function closePlayer() {
-  stopClip();
+  audioEl.pause();
   playerEl.classList.remove('open');
   cardEl.classList.remove('shift');
-  // 清空 iframe 才会真正停下声音
-  setTimeout(() => {
-    if (!playerEl.classList.contains('open')) {
-      plFrame.innerHTML = '';
-      $('#pl-prog').style.width = '0%';
-    }
-  }, 420);
+  $('#pl-head').style.left = '0%';
+  $('#pl-time').textContent = '0:00';
 }
 $('#pl-x').addEventListener('click', closePlayer);
 
 /* 原声清单 */
 {
   const listEl = $('#voice-list');
-  VOICE.clips.forEach((c, i) => {
+  VOICE.clips.forEach((c) => {
     const b = document.createElement('button');
     b.className = 'vc';
     b.innerHTML = `<span class="vc-n">${c.name}</span><span class="vc-b">${mmss(c.at)}</span><span class="vc-q">${c.text}</span>`;
@@ -182,14 +169,11 @@ function refreshCardVoice(s) {
     return;
   }
   vb.className = 'voice-btn';
-  vb.disabled = !navigator.onLine;
+  vb.disabled = false;
   vb.innerHTML = `<span class="ic">▶</span>史铁生原声<span class="tm">${mmss(clip.at)}–${mmss(clip.at + clip.dur)}</span>`;
-  vb.title = navigator.onLine ? `播放本段 ${clip.dur} 秒` : '离线不可用，需联网';
+  vb.title = `播放本段 ${clip.dur} 秒`;
   vb.onclick = () => playClip(clip);
 }
-window.addEventListener('online', () => { if (cardEl.classList.contains('open')) refreshCardVoice(activeSpotObj()); });
-window.addEventListener('offline', () => { if (cardEl.classList.contains('open')) refreshCardVoice(activeSpotObj()); });
-function activeSpotObj() { return activeSpot >= 0 ? SPOTS[activeSpot] : null; }
 
 /* ── 相机飞行 ─────────────────────────────────────────────────────────── */
 const fly = {

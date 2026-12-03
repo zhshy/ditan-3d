@@ -116,25 +116,30 @@ const VOICE = {
   up: '月别空山',
   mid: '15502350',
   title: '史铁生原声《我与地坛》',
-  note: '全片仅 2 分 22 秒，史铁生本人只读了开篇与结尾数段，不是全文朗读。课件按句切到对应的那几段，播完即止；只嵌入 B 站官方播放器，不转存音频。',
+  note: '全片仅 2 分 22 秒，史铁生本人只读了开篇与结尾数段，不是全文朗读。音频已存本地 audio/shitiesheng.mp3，按句切片，播完即止；仅供课堂教学，不再分发。',
   clips: [
     {
-      id: 'open', at: 19, dur: 55, spot: -1,
+      id: 'all', file: 'audio/all.mp3', at: 19, dur: 97, spot: -1,
+      name: '全套 · 开篇到落日',
+      text: '从「我在好几篇小说中都提到过一座废弃的古园」一直听到「扶着我的拐杖」，中间不停，共 1 分 37 秒。',
+    },
+    {
+      id: 'open', file: 'audio/open.mp3', at: 19, dur: 55, spot: -1,
       name: '开篇 · 园子荒芜冷落',
       text: '我在好几篇小说中都提到过一座废弃的古园，实际就是地坛……仿佛这古园就是为了等我，而历尽沧桑在那儿等待了四百多年。',
     },
     {
-      id: 'enter', at: 74, dur: 13, spot: 0,
+      id: 'enter', file: 'audio/enter.mp3', at: 74, dur: 13, spot: 0,
       name: '入园 · 一切都准备好了',
       text: '十五年前的一个下午，我摇着轮椅进入园中，它为一个失魂落魄的人把一切都准备好了。',
     },
     {
-      id: 'light', at: 87, dur: 7, spot: 1,
+      id: 'light', file: 'audio/light.mp3', at: 87, dur: 7, spot: 1,
       name: '沉静光芒 · 看见自己',
       text: '在满园弥漫的沉静光芒中，一个人更容易看到时间，并看见自己的身影。',
     },
     {
-      id: 'sun', at: 96, dur: 20, spot: 14,
+      id: 'sun', file: 'audio/sun.mp3', at: 96, dur: 20, spot: 14,
       name: '落日 · 此落彼升',
       text: '但是太阳，它每时每刻都是夕阳也都是旭日……有一天，我也将沉静地走下山去，扶着我的拐杖。',
     },
