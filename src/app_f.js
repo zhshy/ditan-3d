@@ -112,7 +112,7 @@ function beginClock(clip) {
 function playClip(clip) {
   if (!navigator.onLine) { openPanel('#voice'); return; }
   stopClip();
-  $('#pl-t').textContent = `${clip.name} · ${mmss(clip.at)}–${mmss(clip.at + clip.dur)}`;
+  $('#pl-t').textContent = clip.name;
   plFrame.innerHTML = '<div class="pl-loading" id="pl-loading">正在载入播放器</div>';
   {
     const ifr = document.createElement('iframe');
@@ -452,7 +452,7 @@ camera.lookAt(controls.target);
 const enterBtn = $('#enter');
 enterBtn.disabled = false;
 enterBtn.textContent = '入园';
-statusEl.textContent = '园中十二处立有原文碑刻 · 拖拽环视 · 点碑读文';
+statusEl.textContent = '园中十四处立有原文碑刻 · 拖拽环视 · 点碑读文';
 
 let entered = false;
 enterBtn.addEventListener('click', () => {
