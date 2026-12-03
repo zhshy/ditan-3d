@@ -68,6 +68,13 @@
     position:fixed;left:36px;top:30px;z-index:20;
     display:flex;align-items:flex-start;gap:13px;
     pointer-events:none;
+    isolation:isolate;
+  }
+  /* 题签底：从左向右淡出，保证压在树冠上也读得清 */
+  #brand::before{
+    content:"";position:absolute;left:-24px;top:-18px;right:-46px;bottom:-16px;
+    background:linear-gradient(100deg,rgba(246,240,226,.94) 0%,rgba(246,240,226,.88) 58%,rgba(246,240,226,0) 100%);
+    z-index:-1;
   }
   .brand-mark{
     width:36px;height:52px;margin-top:2px;
@@ -103,8 +110,9 @@
   }
   .dock-row{display:flex;align-items:center;gap:9px}
   .lb{
-    font-size:10.5px;letter-spacing:.26em;color:var(--ink-3);
+    font-size:10.5px;letter-spacing:.26em;color:#5f5445;
     writing-mode:horizontal-tb;
+    text-shadow:0 0 6px rgba(248,242,230,.95),0 0 2px rgba(248,242,230,1);
   }
   .seg{
     display:flex;
@@ -168,8 +176,8 @@
   /* ── 引文卡 ── */
   #card{
     position:fixed;right:30px;bottom:40px;z-index:22;
-    width:344px;max-width:calc(100vw - 60px);
-    max-height:min(58vh,520px);
+    width:388px;max-width:calc(100vw - 60px);
+    max-height:min(66vh,600px);
     overflow:auto;overscroll-behavior:contain;
     padding:20px 22px 18px;
     background:var(--ui);
@@ -198,7 +206,7 @@
   #card blockquote{
     margin:0;
     font-family:var(--serif);
-    font-size:16.5px;line-height:2;letter-spacing:.06em;
+    font-size:15.5px;line-height:1.9;letter-spacing:.04em;
     color:#2a231c;
     text-indent:0;
   }
@@ -206,12 +214,74 @@
     margin:12px 0 0;font-size:10.5px;letter-spacing:.16em;color:var(--ink-3);
     text-align:right;
   }
-  .card-note{
-    margin:14px 0 0;padding-top:13px;
-    border-top:1px solid var(--line);
-    font-size:12px;line-height:1.85;letter-spacing:.03em;color:var(--ink-2);
+  /* ── 右侧通用面板（结构 / 检测） ── */
+  .panel{
+    position:fixed;right:30px;top:120px;z-index:26;
+    width:392px;max-width:calc(100vw - 60px);
+    max-height:min(calc(100vh - 200px),620px);
+    overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
+    padding:18px 20px 16px;
+    background:var(--ui);
+    border:1px solid var(--line);
+    border-top:2px solid var(--red);
+    backdrop-filter:blur(9px);
+    box-shadow:0 26px 50px -34px rgba(40,28,18,.85);
+    opacity:0;transform:translateY(-10px);
+    pointer-events:none;
+    transition:opacity .35s ease,transform .35s cubic-bezier(.2,.8,.25,1);
   }
-  .card-note b{color:var(--teal);font-weight:600}
+  .panel.open{opacity:1;transform:none;pointer-events:auto}
+  .pn-lb{
+    margin:16px 0 8px;padding-bottom:5px;
+    font-size:10px;letter-spacing:.24em;color:var(--ink-3);
+    border-bottom:1px solid var(--line);
+  }
+
+  /* 原声清单 */
+  .vc{
+    display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;
+    width:100%;text-align:left;
+    padding:9px 10px;margin-bottom:5px;
+    border:1px solid var(--line);background:rgba(250,245,233,.5);
+    transition:background .22s,border-color .22s;
+  }
+  .vc:hover{background:rgba(250,245,233,.95);border-color:var(--red)}
+  .vc.off{opacity:.45}
+  .vc.off:hover{border-color:var(--line);background:rgba(250,245,233,.5)}
+  .vc-n{font-family:var(--serif);font-size:13px;letter-spacing:.05em;color:#2b241d}
+  .vc-b{
+    font-family:var(--serif);font-size:10.5px;color:var(--red);
+    border:1px solid rgba(168,68,46,.4);padding:2px 7px;
+  }
+  .vc.off .vc-b{color:var(--ink-3);border-color:var(--line-2)}
+  .vc-q{
+    grid-column:1 / -1;
+    font-size:10.5px;line-height:1.65;color:var(--ink-3);
+    margin-top:2px;
+  }
+
+  /* ── 章节收起 ── */
+  .ch-head{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    width:100%;padding:2px 8px 8px;margin-bottom:2px;
+    border-bottom:1px solid var(--line);
+  }
+  .ch-head-t{font-size:10px;letter-spacing:.28em;color:var(--ink-3)}
+  .ch-fold-ic{font-size:13px;line-height:1;color:var(--ink-2)}
+  #chapters.min{
+    width:auto;padding:0;background:none;border:0;
+    box-shadow:none;backdrop-filter:none;overflow:visible;
+  }
+  #chapters.min .ch{display:none}
+  #chapters.min .ch-head{
+    width:auto;padding:8px 10px;margin:0;
+    border:1px solid var(--line);background:rgba(247,241,229,.9);
+    backdrop-filter:blur(9px);
+    box-shadow:0 18px 34px -30px rgba(40,28,18,.9);
+  }
+  #chapters.min .ch-head-t{display:none}
+
+  /* ── 提示 ── */
 
   /* ── 三维标注 ── */
   #labels{position:fixed;inset:0;z-index:12;pointer-events:none;overflow:hidden}
@@ -274,6 +344,92 @@
   .ix-foot{
     margin:12px 0 0;padding-top:10px;border-top:1px solid var(--line);
     font-size:10px;line-height:1.7;letter-spacing:.06em;color:var(--ink-3);
+  }
+
+  /* ── 原声 ── */
+  .voice-btn{
+    display:inline-flex;align-items:center;gap:8px;
+    margin:14px 0 0;padding:7px 14px 8px;
+    border:1px solid rgba(168,68,46,.55);color:var(--red);
+    font-size:11.5px;letter-spacing:.07em;
+    background:rgba(168,68,46,.05);
+    transition:background .25s,color .25s,border-color .25s;
+  }
+  .voice-btn:hover{background:var(--red);color:#fdf8ec;border-color:var(--red)}
+  .voice-btn .ic{font-size:9px;line-height:1}
+  .voice-btn .tm{font-family:var(--serif);font-size:10px;opacity:.72;letter-spacing:.04em}
+  .voice-btn[disabled]{
+    opacity:.42;border-color:var(--line-2);color:var(--ink-3);background:none;cursor:not-allowed;
+  }
+  .voice-btn.none{
+    border-color:transparent;background:none;color:var(--ink-3);
+    cursor:default;opacity:1;letter-spacing:.1em;
+  }
+  .voice-btn.none:hover{background:none;color:var(--ink-3);border-color:transparent}
+
+  #player{
+    position:fixed;right:30px;bottom:40px;z-index:42;
+    width:368px;max-width:calc(100vw - 28px);
+    background:var(--ui);
+    border:1px solid var(--line);border-top:2px solid var(--red);
+    backdrop-filter:blur(9px);
+    box-shadow:0 30px 56px -30px rgba(40,28,18,.92);
+    opacity:0;transform:translateY(14px);pointer-events:none;
+    transition:opacity .35s ease,transform .35s cubic-bezier(.2,.8,.25,1);
+  }
+  #player.open{opacity:1;transform:none;pointer-events:auto}
+  .pl-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px 8px}
+  .pl-t{
+    font-family:var(--serif);font-size:12.5px;letter-spacing:.08em;color:#2b241d;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .pl-frame{position:relative;width:100%;aspect-ratio:16/9;background:#111}
+  .pl-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+  .pl-loading{
+    position:absolute;inset:0;z-index:1;
+    display:grid;place-items:center;
+    background:#1b1712;color:#bfb3a0;
+    font-size:11px;letter-spacing:.18em;
+  }
+  .pl-bar{height:2px;background:rgba(120,102,78,.16);position:relative;overflow:hidden}
+  .pl-bar i{position:absolute;left:0;top:0;height:100%;width:0;background:var(--red)}
+  .pl-done{
+    position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:11px;
+    background:rgba(30,24,17,.84);color:#f5efe2;
+  }
+  .pl-done button{
+    border:1px solid rgba(245,239,226,.55);padding:7px 20px;
+    font-family:var(--serif);font-size:12px;letter-spacing:.18em;text-indent:.18em;color:#f5efe2;
+    transition:background .25s,color .25s;
+  }
+  .pl-done button:hover{background:#f5efe2;color:#2a231c}
+  .pl-done span{font-size:9.5px;letter-spacing:.16em;opacity:.62}
+  .pl-foot{
+    margin:0;padding:8px 12px 10px;
+    font-size:9.5px;line-height:1.65;letter-spacing:.02em;color:var(--ink-3);
+  }
+  .pl-foot a{color:var(--ink-2);text-decoration:underline;text-underline-offset:2px}
+  /* 播放器占右下角，卡片让到它上方，不横移到画面正中挡景 */
+  #card.shift{bottom:352px;max-height:min(calc(100vh - 420px),300px)}
+
+  /* 原声清单 */
+  .vc{
+    display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;
+    width:100%;text-align:left;
+    padding:9px 10px;margin-bottom:5px;
+    border:1px solid var(--line);background:rgba(250,245,233,.5);
+    transition:background .22s,border-color .22s;
+  }
+  .vc:hover{background:rgba(250,245,233,.95);border-color:var(--red)}
+  .vc-n{font-family:var(--serif);font-size:13px;letter-spacing:.05em;color:#2b241d}
+  .vc-b{
+    font-family:var(--serif);font-size:10.5px;color:var(--red);
+    border:1px solid rgba(168,68,46,.4);padding:2px 7px;
+  }
+  .vc-q{
+    grid-column:1 / -1;
+    font-size:10.5px;line-height:1.65;color:var(--ink-3);
+    margin-top:2px;
   }
 
   /* ── 提示 ── */
@@ -377,6 +533,11 @@
     .ch-s{display:none}
     .ch-t{font-size:13px;letter-spacing:.14em}
     #card{right:14px;left:14px;width:auto;bottom:88px;max-height:44vh;padding:16px 18px}
+    .panel{left:14px;right:14px;width:auto;top:auto;bottom:88px;max-height:52vh;padding:15px 16px}
+    #player{right:14px;left:14px;bottom:88px;width:auto}
+    #card.shift{bottom:calc(96px + 54vw);max-height:34vh}
+    .ch-head{display:none}
+    #index{right:14px;top:64px;width:auto;left:14px;max-height:46vh}
     #card blockquote{font-size:15px;line-height:1.95}
     #hint{display:none}
     .frame{inset:7px}
@@ -386,6 +547,7 @@
   @media (max-height: 620px){
     #chapters{bottom:12px}
     #card{bottom:12px}
+    .panel{bottom:12px;max-height:calc(100vh - 24px)}
   }
 </style>
 </head>
@@ -419,7 +581,33 @@
       <button id="index-btn">碑目</button>
     </div>
   </div>
+  <div class="dock-row">
+    <span class="lb">听</span>
+    <div class="seg">
+      <button id="voice-btn">史铁生原声</button>
+    </div>
+  </div>
 </nav>
+
+<aside class="panel" id="voice" aria-label="史铁生原声">
+  <div class="card-top">
+    <span class="kicker">史铁生原声 · 四段</span>
+    <button class="card-x" id="voice-x" aria-label="关闭">×</button>
+  </div>
+  <p class="pn-lb" style="margin-top:2px">点击任一段，在右下角播放</p>
+  <div id="voice-list"></div>
+  <p class="ix-foot" id="voice-note"></p>
+</aside>
+
+<div id="player" aria-label="原声播放器">
+  <div class="pl-top">
+    <span class="pl-t" id="pl-t">史铁生原声</span>
+    <button class="card-x" id="pl-x" aria-label="关闭">×</button>
+  </div>
+  <div class="pl-frame" id="pl-frame"></div>
+  <div class="pl-bar"><i id="pl-prog"></i></div>
+  <p class="pl-foot" id="pl-foot"></p>
+</div>
 
 <aside id="index" aria-label="碑目">
   <div class="ix-top">
@@ -430,7 +618,12 @@
   <p class="ix-foot">碑面刻《我与地坛》原文，点击可飞到碑前</p>
 </aside>
 
-<nav id="chapters"></nav>
+<nav id="chapters">
+  <button class="ch-head" id="ch-fold" aria-label="收起章节">
+    <span class="ch-head-t">九章 · 动线</span>
+    <span class="ch-fold-ic" id="ch-fold-ic">−</span>
+  </button>
+</nav>
 
 <aside id="card" aria-live="polite">
   <div class="card-top">
@@ -438,14 +631,14 @@
     <button class="card-x" id="card-x" aria-label="关闭">×</button>
   </div>
   <blockquote id="card-quote"></blockquote>
+  <button class="voice-btn none" id="card-voice">此段无原声</button>
   <p class="card-src" id="card-src">史铁生《我与地坛》</p>
-  <p class="card-note" id="card-note"></p>
 </aside>
 
 <div id="labels"></div>
 
 <p id="hint">
-  <kbd>1</kbd>–<kbd>9</kbd> 章节 · <kbd>I</kbd> 碑目 · <kbd>L</kbd> 引文 · <kbd>F</kbd> 脚印 · <kbd>R</kbd> 复位 · 点碑读原文
+  <kbd>1</kbd>–<kbd>9</kbd> 章节 · <kbd>I</kbd> 碑目 · <kbd>V</kbd> 原声 · <kbd>L</kbd> 引文 · <kbd>F</kbd> 脚印 · <kbd>R</kbd> 复位
 </p>
 
 <span class="credit">Three.js r160 · 全部几何体由代码生成</span>
@@ -1065,7 +1258,7 @@ const MAT = {
   wood: new THREE.MeshStandardMaterial({ map: TEX.wood, color: 0xc9a094, roughness: 0.82, metalness: 0 }),
   darkWood: new THREE.MeshStandardMaterial({ color: 0x4a3a2c, roughness: 0.9 }),
   bark: new THREE.MeshLambertMaterial({ map: TEX.bark, color: 0xd8c9b4 }),
-  barkGold: new THREE.MeshLambertMaterial({ map: TEX.barkGold, color: 0xe8dcc8 }),
+  barkGold: new THREE.MeshLambertMaterial({ map: TEX.barkGold, color: 0xc9b89f }),
   leaf: new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
   leafSoft: new THREE.MeshLambertMaterial({ vertexColors: true }),
   bronze: new THREE.MeshStandardMaterial({ color: 0x4e6b52, roughness: 0.62, metalness: 0.55 }),
@@ -2205,9 +2398,20 @@ for (const key of Object.keys(BATCH)) {
   list.length = 0;
 }
 /* =========================================================================
-   数据：园中十二处原文碑刻的位置、原文与解读
-   位置全部对应园中真实地点：北门、银杏大道、方泽坛、古柏林、皇祇室、
-   神库院、斋宫、铜钟、颓墙、荒草、车辙……
+   数据层
+   1) SPOTS     园中十五处碑刻／地标：位置与原文（卡片只做展示）
+   2) CHAPTERS  从北门走到园心的九章动线
+   3) VOICE     史铁生原声的切片表：每段起于哪一秒、播多久
+
+   关于原声（已逐句核对时间轴，不靠猜）：
+   视频 BV1wP411U7Fu 全长 2 分 22 秒，其中
+     0:00–0:10  新闻播报，非原文
+     0:19–1:14  开篇「我在好几篇小说中都提到过一座废弃的古园……」
+     1:14–1:27  「十五年前的一个下午，我摇着轮椅进入园中……也越红。」
+     1:27–1:34  「在满园弥漫的沉静光芒中……看见自己的身影。」
+     1:36–1:56  结尾「但是太阳，它每时每刻都是夕阳也都是旭日……扶着我的拐杖。」
+     1:56 之后  UP 主加的配乐，压住人声，不再取
+   中间写母亲、荒草、生死、车辙的段落没有原声，课件不拿别的朗读冒充。
    ========================================================================= */
 
 const SPOTS = [
@@ -2215,106 +2419,137 @@ const SPOTS = [
     id: 'gate', name: '园门', x: 10, z: -300, rotY: -Math.PI / 2,
     view: { pos: [2.5, 3.4, -292], target: [10, 2.2, -300] },
     quote: '十五年前的一个下午，我摇着轮椅进入园中，它为一个失魂落魄的人把一切都准备好了。',
-    note: '注意"准备好了"三个字。园子不是背景，它像一个提前到场的人，把阴凉、荒草、落日都摆好了。',
   },
   {
-    id: 'ginkgo', name: '银杏大道', x: 10, z: -196, rotY: -Math.PI / 2,
+    id: 'ginkgo', name: '银杏大道', x: 10, z: -196, rotY: -Math.PI / 2, labelPos: [17, 4.2, -196],
     view: { pos: [22, 7, -176], target: [6, 3.6, -196] },
     quote: '在满园弥漫的沉静光芒中，一个人更容易看到时间，并看见自己的身影。',
-    note: '这句把园子写成了显影液：光越沉静，时间与自我越清楚。',
   },
   {
     id: 'altar', name: '方泽坛', x: 74, z: -8, rotY: -Math.PI / 2,
     view: { pos: [102, 16, 30], target: [34, 7, -6] },
     quote: '四百多年里，它一面剥蚀了古殿檐头浮夸的琉璃，淡褪了门壁上炫耀的朱红，坍圮了一段段高墙又散落了玉砌雕栏，祭坛四周的老柏树愈见苍幽，到处的野草荒藤也都茂盛得自在坦荡。',
-    note: '"剥蚀""淡褪""坍圮""散落"四个动词一路往下走，写的是建筑的衰败，落点却在"荒芜但并不衰败"。',
   },
   {
     id: 'death', name: '坛上', x: -74, z: -8, rotY: Math.PI / 2,
     view: { pos: [-104, 14, 28], target: [-34, 7, -6] },
     quote: '一个人，出生了，这就不再是一个可以辩论的问题，而只是上帝交给他的一个事实；上帝在交给我们这件事实的时候，已经顺便保证了它的结果，所以死是一件不必急于求成的事，死是一个必然会降临的节日。',
-    note: '全文的转折点。"节日"这个词把死亡从终点改写成归期，语气一松，后面所有的话才说得下去。',
   },
   {
     id: 'cypress', name: '将军柏', x: 88, z: -88, rotY: -Math.PI * 0.72,
     view: { pos: [114, 9, -110], target: [82, 14, -76] },
     quote: '譬如那些苍黑的古柏，你忧郁的时候它们镇静地站在那儿，你欣喜的时候它们依然镇静地站在那儿，它们没日没夜地站在那儿从你没有出生一直站到这个世界上又没了你的时候。',
-    note: '三个"站在那儿"，把人的情绪从时间里摘了出去。柏树不劝人，它只是比人活得久。',
   },
   {
     id: 'huangqi', name: '皇祇室', x: 44, z: 104, rotY: -Math.PI / 2,
     view: { pos: [66, 10, 74], target: [8, 6, 110] },
     quote: '除去几座殿堂我无法进去，除去那座祭坛我不能上去而只能从各个角度张望它，地坛的每一棵树下我都去过，差不多它的每一米草地上都有过我的车轮印。',
-    note: '"每一棵""每一米"是把自己量进这座园子的尺寸里。人不在了，车轮印成了他留下的尺度。',
   },
   {
     id: 'wall', name: '颓墙', x: -80, z: 56, rotY: Math.PI / 2,
     view: { pos: [-56, 4.4, 76], target: [-88, 3.6, 50] },
     quote: '园墙在金晃晃的空气中斜切下一溜阴凉。',
-    note: '"斜切"是这句的诗眼：光被墙切成两半，一半金晃晃，一半是阴凉——也是他心里那两半。',
   },
   {
     id: 'weeds', name: '荒草', x: -80, z: -52, rotY: Math.PI / 2,
     view: { pos: [-58, 3.4, -34], target: [-84, 1.6, -54] },
     quote: '园子荒芜但并不衰败。',
-    note: '全文的题眼。荒芜是无人打理，衰败是生机断绝——地坛只是前者。草在长，虫在动，所以它活着。',
   },
   {
     id: 'insect', name: '蜂蚁', x: -96, z: 6, rotY: Math.PI / 2,
     view: { pos: [-78, 1.2, 14], target: [-96, 1.0, 4] },
     quote: '蜂儿如一朵小雾稳稳地停在半空；蚂蚁摇头晃脑捋着触须，猛然间想透了什么，转身疾行而去。',
-    note: '把镜头压到草叶高度，园子才真正出现：一个失魂落魄的人，是靠看一只蚂蚁才重新和世界接上线的。',
   },
   {
     id: 'soil', name: '泥土', x: -96, z: 44, rotY: Math.PI / 2,
     view: { pos: [-78, 2.6, 58], target: [-98, 0.9, 42] },
     quote: '味道是最说不清楚的。味道不能写只能闻，要你身临其境去闻才能明了。味道甚至是难于记忆的，只有你又闻到它你才能记起它的全部情感和意蕴。',
-    note: '史铁生在这里承认语言的边界。所以这座园子只能"来"，不能"读"。',
   },
   {
     id: 'track', name: '车辙', x: 30, z: 76, rotY: Math.PI * 0.86,
     view: { pos: [46, 5.4, 94], target: [22, 0.6, 72] },
     quote: '这园中不单是处处都有过我的车辙，有过我的车辙的地方也都有过母亲的脚印。',
-    note: '两句"有过"，把两条轨迹叠在同一片土上。打开"脚印"图层，你会看见两条线始终平行、从不相交。',
   },
   {
     id: 'shenku', name: '神库院', x: -148, z: -18, rotY: Math.PI / 2,
     view: { pos: [-124, 8, -36], target: [-160, 4, -12] },
     quote: '十五年中，这古园的形体被不能理解它的人肆意雕琢，幸好有些东西是任谁也不能改变它的。',
-    note: '园子会被改，柏树不会。他在这里把"变"与"不变"分了家。',
   },
   {
     id: 'zhai', name: '斋宫', x: -158, z: -200, rotY: Math.PI / 2,
     view: { pos: [-136, 9, -214], target: [-180, 5, -196] },
     quote: '她不是那种光会疼爱儿子而不懂得理解儿子的母亲。她知道我心里的苦闷，知道不该阻止我出去走走。',
-    note: '两个"知道"，写的是理解；而"不该阻止"三个字，写的是克制。母亲的分寸全在这里。',
   },
   {
     id: 'bell', name: '铜钟', x: -98, z: -212, rotY: Math.PI / 2,
     view: { pos: [-82, 3.6, -198], target: [-106, 2.4, -208] },
     quote: '秋天是一座青铜的大钟，在园子的西北角上曾丢弃着一座很大的铜钟，铜钟与这园子一般年纪，浑身挂满绿锈，文字已不清晰。',
-    note: '把秋天比成一口钟，是通感；"文字已不清晰"又悄悄说回了记忆与遗忘。',
   },
   {
     id: 'sunset', name: '落日', x: -96, z: 96, rotY: 0, noStele: true,
     view: { pos: [-54, 9, 110], target: [-124, 8, 62] },
     quote: '但是太阳，它每时每刻都是夕阳也都是旭日。当它熄灭着走下山去收尽苍凉残照之际，正是它在另一面燃烧着爬上山巅布散烈烈朝辉之时。',
-    note: '全文的收束。他不写悲凉：同一颗太阳在别处正升起。这是地坛教给他的时间观。',
   },
 ];
 
-/* 章节：一条从北门走到西北角的动线 */
+/* 章节：一条从北门走到园心的动线 */
 const CHAPTERS = [
-  { no: '一', name: '入园', sub: '北门 · 银杏大道', spot: 0, view: { pos: [15, 7.5, -302], target: [0, 4.2, -238] } },
-  { no: '二', name: '方泽坛', sub: '两层方台 · 泽渠环绕', spot: 2, view: { pos: [128, 62, 104], target: [0, 5, 0] } },
-  { no: '三', name: '皇祇室', sub: '五间 · 黄琉璃', spot: 5, view: { pos: [56, 11, 72], target: [0, 6, 112] } },
-  { no: '四', name: '古柏林', sub: '将军柏 · 苍幽', spot: 4, view: { pos: [122, 13, -118], target: [78, 15, -76] } },
-  { no: '五', name: '神库院', sub: '神库 · 神厨 · 祭器库', spot: 11, view: { pos: [-54, 28, -26], target: [-112, 4, 8] } },
-  { no: '六', name: '斋宫', sub: '祭前斋戒之所', spot: 12, view: { pos: [-134, 24, -220], target: [-202, 6, -186] } },
-  { no: '七', name: '铜钟', sub: '西北角 · 绿锈', spot: 13, view: { pos: [-86, 5, -194], target: [-108, 2.6, -208] } },
+  { no: '一', name: '入园', sub: '北门 · 银杏大道', spot: 0, view: { pos: [0, 3.4, -316], target: [0, 4.6, -212] } },
+  { no: '二', name: '方泽坛', sub: '两层方台 · 泽渠环绕', spot: 2, view: { pos: [104, 33, 92], target: [-2, 4, -2] } },
+  { no: '三', name: '坛上', sub: '死是一个必然会降临的节日', spot: 3, view: { pos: [-5, 4.3, 11], target: [-4, 3.4, -14] } },
+  { no: '四', name: '皇祇室', sub: '五间 · 黄琉璃', spot: 5, view: { pos: [56, 11, 72], target: [0, 6, 112] } },
+  { no: '五', name: '古柏林', sub: '将军柏 · 苍幽', spot: 4, view: { pos: [122, 13, -118], target: [78, 15, -76] } },
+  { no: '六', name: '荒草', sub: '荒芜，但不衰败', spot: 7, view: { pos: [-56, 4.2, -30], target: [-86, 1.4, -54] } },
+  { no: '七', name: '斋宫', sub: '祭前斋戒之所', spot: 12, view: { pos: [-134, 24, -220], target: [-202, 6, -186] } },
   { no: '八', name: '车辙', sub: '母亲的脚印', spot: 10, view: { pos: [52, 11, 104], target: [20, 0.4, 70] } },
   { no: '九', name: '总览', sub: '全园形制', spot: -1, view: { pos: [90, 700, 560], target: [-20, 0, 20] } },
 ];
+
+/* ── 史铁生原声 · 按段落切片 ───────────────────────────────────────────
+   每片只播本段：播到 dur 秒即停，不顺势拖到下一个段落。
+   spot 指向对应碑刻，卡片里的播放键据此出现。 */
+const VOICE = {
+  bvid: 'BV1wP411U7Fu',
+  cid: '1112647542',
+  aid: '312842290',
+  up: '月别空山',
+  mid: '15502350',
+  title: '史铁生原声《我与地坛》',
+  note: '全片仅 2 分 22 秒，史铁生本人只读了开篇与结尾数段，不是全文朗读。课件按句切到对应的那几段，播完即止；只嵌入 B 站官方播放器，不转存音频。',
+  clips: [
+    {
+      id: 'open', at: 19, dur: 55, spot: -1,
+      name: '开篇 · 园子荒芜冷落',
+      text: '我在好几篇小说中都提到过一座废弃的古园，实际就是地坛……仿佛这古园就是为了等我，而历尽沧桑在那儿等待了四百多年。',
+    },
+    {
+      id: 'enter', at: 74, dur: 13, spot: 0,
+      name: '入园 · 一切都准备好了',
+      text: '十五年前的一个下午，我摇着轮椅进入园中，它为一个失魂落魄的人把一切都准备好了。',
+    },
+    {
+      id: 'light', at: 87, dur: 7, spot: 1,
+      name: '沉静光芒 · 看见自己',
+      text: '在满园弥漫的沉静光芒中，一个人更容易看到时间，并看见自己的身影。',
+    },
+    {
+      id: 'sun', at: 96, dur: 20, spot: 14,
+      name: '落日 · 此落彼升',
+      text: '但是太阳，它每时每刻都是夕阳也都是旭日……有一天，我也将沉静地走下山去，扶着我的拐杖。',
+    },
+  ],
+};
+
+/* 秒 → "1:14" */
+function mmss(s) {
+  const m = Math.floor(s / 60), r = Math.floor(s % 60);
+  return `${m}:${String(r).padStart(2, '0')}`;
+}
+
+/* 某处碑刻对应的原声切片（没有则 null） */
+function clipOfSpot(i) {
+  return VOICE.clips.find((c) => c.spot === i) || null;
+}
 /* =========================================================================
    古柏林 · 银杏大道 · 荒草 · 车辙与脚印 · 园中小物
    ========================================================================= */
@@ -2443,7 +2678,7 @@ const ginkgoParts = [];
 function ginkgo(x, z, h, seed) {
   const rr = rng(seed);
   const trunkH = h * 0.46;
-  const tg = new THREE.CylinderGeometry(0.22 * (h / 12), 0.40 * (h / 12), trunkH, 7, 3, true);
+  const tg = new THREE.CylinderGeometry(0.30 * (h / 12), 0.58 * (h / 12), trunkH, 8, 3, true);
   tg.translate(x, trunkH / 2, z);
   ginkgoTrunks.push(tg);
 
@@ -2462,22 +2697,22 @@ function ginkgo(x, z, h, seed) {
   }
 
   // 树冠：一枚主冠 + 四枚侧冠，整体呈横展的卵形
-  const cA = new THREE.Color(0x8a6620);
-  const cB = new THREE.Color(0xf2ca5c);
-  const N = 5;
+  const cA = new THREE.Color(0xe0aa2e);
+  const cB = new THREE.Color(0xfae3a0);
+  const N = 8;
   for (let i = 0; i < N; i++) {
     const t = i / (N - 1);
     const ang = rr() * 6.28;
-    const spread = i === 0 ? 0 : (0.55 + rr() * 0.5) * h * 0.13;
-    const y = h * (i === 0 ? 0.62 : 0.52 + rr() * 0.36);
-    const rad = (i === 0 ? 1.9 : 1.15 + rr() * 0.35) * (h / 13);
+    const spread = i === 0 ? 0 : (0.5 + rr() * 0.7) * h * 0.15;
+    const y = h * (i === 0 ? 0.66 : 0.50 + rr() * 0.40);
+    const rad = (i === 0 ? 1.45 : 0.78 + rr() * 0.36) * (h / 13);
     const g = new THREE.SphereGeometry(rad, 8, 6);
     const gp = g.attributes.position;
     for (let k = 0; k < gp.count; k++) {
       gp.setXYZ(k,
-        gp.getX(k) * (1 + (rr() - 0.5) * 0.22),
-        gp.getY(k) * (1 + (rr() - 0.5) * 0.16),
-        gp.getZ(k) * (1 + (rr() - 0.5) * 0.22));
+        gp.getX(k) * (1 + (rr() - 0.5) * 0.26),
+        gp.getY(k) * 0.84 * (1 + (rr() - 0.5) * 0.2),
+        gp.getZ(k) * (1 + (rr() - 0.5) * 0.26));
     }
     g.computeVertexNormals();
     const cols = new Float32Array(gp.count * 3);
@@ -3160,23 +3395,168 @@ SPOTS.forEach((s, i) => {
   b.addEventListener('click', () => { focusSpot(i); closeIndex(); });
   indexEl.appendChild(b);
 });
-function openIndex() { $('#index').classList.add('open'); }
-function closeIndex() { $('#index').classList.remove('open'); }
-$('#index-btn').addEventListener('click', () => {
-  $('#index').classList.contains('open') ? closeIndex() : openIndex();
-});
+function openIndex() { openPanel('#index'); }
+function closeIndex() { closePanel('#index'); }
+$('#index-btn').addEventListener('click', () => togglePanel('#index'));
 $('#index-x').addEventListener('click', closeIndex);
 
-/* ── 引文卡 ───────────────────────────────────────────────────────────── */
+/* ── 引文卡：原文 + 三段考点 ──────────────────────────────────────────── */
 const cardEl = $('#card');
-function openCard(kicker, quote, note) {
+
+function openCard(kicker, s) {
   $('#card-kicker').textContent = kicker;
-  $('#card-quote').textContent = quote;
-  $('#card-note').innerHTML = note;
+  $('#card-quote').textContent = s.quote;
   cardEl.classList.add('open');
+  cardEl.scrollTop = 0;
+  refreshCardVoice(s);
 }
 function closeCard() { cardEl.classList.remove('open'); }
 $('#card-x').addEventListener('click', closeCard);
+
+/* ── 右侧面板的统一开关（结构 / 检测 / 碑目 互斥） ────────────────────── */
+const PANELS = ['#index', '#voice'];
+function openPanel(sel) {
+  PANELS.forEach((p) => { if (p !== sel) $(p).classList.remove('open'); });
+  closeCard();                 // 右侧同位置，引文卡让位
+  $(sel).classList.add('open');
+}
+function closePanel(sel) { $(sel).classList.remove('open'); }
+function togglePanel(sel) {
+  $(sel).classList.contains('open') ? closePanel(sel) : openPanel(sel);
+}
+
+/* ── 史铁生原声 ───────────────────────────────────────────────────────── */
+const playerEl = $('#player');
+const plFrame = $('#pl-frame');
+
+function playerSrc(clip) {
+  const p = new URLSearchParams({
+    bvid: VOICE.bvid,
+    cid: VOICE.cid,
+    aid: VOICE.aid,
+    autoplay: '1',
+    t: String(clip.at),
+    danmaku: '0',
+    high_quality: '1',
+    as_wide: '1',
+  });
+  return `https://player.bilibili.com/player.html?${p.toString()}`;
+}
+
+let clipTimer = 0, clipRAF = 0, clipGuard = 0;
+
+function stopClip() {
+  clearTimeout(clipTimer); clipTimer = 0;
+  clearTimeout(clipGuard); clipGuard = 0;
+  cancelAnimationFrame(clipRAF); clipRAF = 0;
+}
+
+/* 播到该段落结束点：只能靠卸载 iframe 停声，B 站播放器不让外部暂停 */
+function finishClip(clip) {
+  stopClip();
+  $('#pl-prog').style.width = '100%';
+  plFrame.innerHTML =
+    `<div class="pl-done"><button id="pl-again">▶ 重播</button>`
+    + `<span>本段 ${clip.dur} 秒 · 已播完</span></div>`;
+  const again = $('#pl-again');
+  if (again) again.addEventListener('click', () => playClip(clip));
+}
+
+/* 播放器起来之后才开始计时，否则切片会把加载时间也算进去 */
+function beginClock(clip) {
+  clearTimeout(clipGuard); clipGuard = 0;
+  const t0 = performance.now();
+  const tick = () => {
+    const e = (performance.now() - t0) / 1000;
+    const p = Math.min(1, e / clip.dur);
+    $('#pl-prog').style.width = `${(p * 100).toFixed(1)}%`;
+    if (p < 1) clipRAF = requestAnimationFrame(tick);
+  };
+  clipRAF = requestAnimationFrame(tick);
+  clipTimer = setTimeout(() => finishClip(clip), clip.dur * 1000);
+}
+
+function playClip(clip) {
+  if (!navigator.onLine) { openPanel('#voice'); return; }
+  stopClip();
+  $('#pl-t').textContent = `${clip.name} · ${mmss(clip.at)}–${mmss(clip.at + clip.dur)}`;
+  plFrame.innerHTML = '<div class="pl-loading" id="pl-loading">正在载入播放器</div>';
+  {
+    const ifr = document.createElement('iframe');
+    ifr.src = playerSrc(clip);
+    ifr.setAttribute('allow', 'autoplay; fullscreen; encrypted-media');
+    ifr.setAttribute('allowfullscreen', '');
+    ifr.setAttribute('scrolling', 'no');
+    ifr.setAttribute('frameborder', '0');
+    ifr.title = '史铁生原声';
+    ifr.addEventListener('load', () => {
+      const l = $('#pl-loading');
+      if (l) l.remove();
+    });
+    plFrame.appendChild(ifr);
+  }
+  $('#pl-prog').style.width = '0%';
+  $('#pl-foot').innerHTML =
+    `本段 ${clip.dur} 秒，播完自动停 · UP 主 ${VOICE.up} · `
+    + `<a href="https://www.bilibili.com/video/${VOICE.bvid}/?t=${clip.at}" target="_blank" rel="noopener">原视频</a>`;
+  playerEl.classList.add('open');
+  cardEl.classList.add('shift');
+  closePanel('#voice');
+
+  clipGuard = setTimeout(() => beginClock(clip), 2400);
+}
+
+function closePlayer() {
+  stopClip();
+  playerEl.classList.remove('open');
+  cardEl.classList.remove('shift');
+  // 清空 iframe 才会真正停下声音
+  setTimeout(() => {
+    if (!playerEl.classList.contains('open')) {
+      plFrame.innerHTML = '';
+      $('#pl-prog').style.width = '0%';
+    }
+  }, 420);
+}
+$('#pl-x').addEventListener('click', closePlayer);
+
+/* 原声清单 */
+{
+  const listEl = $('#voice-list');
+  VOICE.clips.forEach((c, i) => {
+    const b = document.createElement('button');
+    b.className = 'vc';
+    b.innerHTML = `<span class="vc-n">${c.name}</span><span class="vc-b">${mmss(c.at)}</span><span class="vc-q">${c.text}</span>`;
+    b.addEventListener('click', () => playClip(c));
+    listEl.appendChild(b);
+  });
+  $('#voice-note').textContent = VOICE.note;
+}
+$('#voice-btn').addEventListener('click', () => togglePanel('#voice'));
+$('#voice-x').addEventListener('click', () => closePanel('#voice'));
+
+/* 卡片里的播放键：只在该段确有原声时出现 */
+function refreshCardVoice(s) {
+  const vb = $('#card-voice');
+  const idx = s ? SPOTS.indexOf(s) : -1;
+  const clip = idx >= 0 ? clipOfSpot(idx) : null;
+  if (!clip) {
+    vb.className = 'voice-btn none';
+    vb.disabled = true;
+    vb.textContent = '此段无原声';
+    vb.title = '史铁生的原声只留了开篇与结尾数段';
+    vb.onclick = null;
+    return;
+  }
+  vb.className = 'voice-btn';
+  vb.disabled = !navigator.onLine;
+  vb.innerHTML = `<span class="ic">▶</span>史铁生原声<span class="tm">${mmss(clip.at)}–${mmss(clip.at + clip.dur)}</span>`;
+  vb.title = navigator.onLine ? `播放本段 ${clip.dur} 秒` : '离线不可用，需联网';
+  vb.onclick = () => playClip(clip);
+}
+window.addEventListener('online', () => { if (cardEl.classList.contains('open')) refreshCardVoice(activeSpotObj()); });
+window.addEventListener('offline', () => { if (cardEl.classList.contains('open')) refreshCardVoice(activeSpotObj()); });
+function activeSpotObj() { return activeSpot >= 0 ? SPOTS[activeSpot] : null; }
 
 /* ── 相机飞行 ─────────────────────────────────────────────────────────── */
 const fly = {
@@ -3235,7 +3615,7 @@ function focusSpot(i) {
   const s = SPOTS[i];
   activeSpot = i;
   flyTo(s.view.pos, s.view.target, 1.9);
-  openCard('原文 · 我与地坛', s.quote, s.note);
+  openCard('原文 · 我与地坛', s);
   labelEls.forEach((el, k) => el.classList.toggle('on', k === i));
   if (s.id === 'track') setLayer('foot', true);
 }
@@ -3256,6 +3636,13 @@ function updateChapterUI() {
   chapterEls.forEach((el, i) => el.classList.toggle('on', i === activeChapter));
 }
 
+/* 章节列表收起 / 展开 */
+const chaptersWrap = $('#chapters');
+$('#ch-fold').addEventListener('click', () => {
+  const min = chaptersWrap.classList.toggle('min');
+  $('#ch-fold-ic').textContent = min ? '+' : '−';
+});
+
 function applyChapter(i, dur = 2.8) {
   const c = CHAPTERS[i];
   activeChapter = i;
@@ -3264,7 +3651,7 @@ function applyChapter(i, dur = 2.8) {
   if (c.spot >= 0) {
     const s = SPOTS[c.spot];
     activeSpot = c.spot;
-    openCard(`第${c.no}章 · ${c.name}`, s.quote, s.note);
+    openCard(`第${c.no}章 · ${c.name}`, s);
     labelEls.forEach((el, k) => el.classList.toggle('on', k === c.spot));
     if (s.id === 'track') setLayer('foot', true);
   } else {
@@ -3296,13 +3683,17 @@ document.addEventListener('keydown', (e) => {
   if (k >= '1' && k <= '9') { applyChapter(+k - 1); return; }
   if (k === 'l') setLayer('label', !layers.label);
   else if (k === 'f') setLayer('foot', !layers.foot);
-  else if (k === 'i') { $('#index').classList.contains('open') ? closeIndex() : openIndex(); }
+  else if (k === 'i') { togglePanel('#index'); }
+  else if (k === 'v') { togglePanel('#voice'); }
   else if (k === 'r') {
     activeChapter = -1; activeSpot = -1;
     updateChapterUI(); closeCard();
     labelEls.forEach((el) => el.classList.remove('on'));
     flyTo([128, 62, 112], [0, 4, 0], 2.4);
-  } else if (k === 'escape') { closeCard(); closeIndex(); }
+  } else if (k === 'escape') {
+    closeCard(); closePlayer();
+    closeIndex(); closePanel('#voice');
+  }
 });
 
 document.querySelectorAll('#seg-layer button').forEach((b) => {
@@ -3462,7 +3853,7 @@ window.__DITAN__ = { scene, camera, renderer, THREE, SPOTS, CHAPTERS, controls, 
       camera.lookAt(controls.target);
       const sp = parseInt(q.get('spot') ?? '-1', 10);
       if (sp >= 0) {
-        openCard('原文 · 我与地坛', SPOTS[sp].quote, SPOTS[sp].note);
+        openCard('原文 · 我与地坛', SPOTS[sp]);
       }
     } else if (c >= 0 && c < CHAPTERS.length) {
       camera.position.set(...CHAPTERS[c].view.pos);
@@ -3472,10 +3863,15 @@ window.__DITAN__ = { scene, camera, renderer, THREE, SPOTS, CHAPTERS, controls, 
       const sp = CHAPTERS[c].spot;
       if (sp >= 0) {
         activeSpot = sp;
-        openCard(`第${CHAPTERS[c].no}章 · ${CHAPTERS[c].name}`, SPOTS[sp].quote, SPOTS[sp].note);
+        openCard(`第${CHAPTERS[c].no}章 · ${CHAPTERS[c].name}`, SPOTS[sp]);
       }
     }
     trackProgress = 1;
+    if (q.get('panel') === 'voice') openPanel('#voice');
+    if (q.get('voice')) {
+      const vc = VOICE.clips.find((c) => c.id === q.get('voice'));
+      if (vc) playClip(vc);
+    }
     if (q.get('off')) {
       document.querySelectorAll('#brand,#dock,#chapters,#hint,.frame,.credit,#labels').forEach((el) => {
         if (el) el.style.display = 'none';

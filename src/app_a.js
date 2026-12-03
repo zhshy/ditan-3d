@@ -594,7 +594,7 @@ const MAT = {
   wood: new THREE.MeshStandardMaterial({ map: TEX.wood, color: 0xc9a094, roughness: 0.82, metalness: 0 }),
   darkWood: new THREE.MeshStandardMaterial({ color: 0x4a3a2c, roughness: 0.9 }),
   bark: new THREE.MeshLambertMaterial({ map: TEX.bark, color: 0xd8c9b4 }),
-  barkGold: new THREE.MeshLambertMaterial({ map: TEX.barkGold, color: 0xe8dcc8 }),
+  barkGold: new THREE.MeshLambertMaterial({ map: TEX.barkGold, color: 0xc9b89f }),
   leaf: new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
   leafSoft: new THREE.MeshLambertMaterial({ vertexColors: true }),
   bronze: new THREE.MeshStandardMaterial({ color: 0x4e6b52, roughness: 0.62, metalness: 0.55 }),

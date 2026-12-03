@@ -126,7 +126,7 @@ const ginkgoParts = [];
 function ginkgo(x, z, h, seed) {
   const rr = rng(seed);
   const trunkH = h * 0.46;
-  const tg = new THREE.CylinderGeometry(0.22 * (h / 12), 0.40 * (h / 12), trunkH, 7, 3, true);
+  const tg = new THREE.CylinderGeometry(0.30 * (h / 12), 0.58 * (h / 12), trunkH, 8, 3, true);
   tg.translate(x, trunkH / 2, z);
   ginkgoTrunks.push(tg);
 
@@ -145,22 +145,22 @@ function ginkgo(x, z, h, seed) {
   }
 
   // 树冠：一枚主冠 + 四枚侧冠，整体呈横展的卵形
-  const cA = new THREE.Color(0x8a6620);
-  const cB = new THREE.Color(0xf2ca5c);
-  const N = 5;
+  const cA = new THREE.Color(0xe0aa2e);
+  const cB = new THREE.Color(0xfae3a0);
+  const N = 8;
   for (let i = 0; i < N; i++) {
     const t = i / (N - 1);
     const ang = rr() * 6.28;
-    const spread = i === 0 ? 0 : (0.55 + rr() * 0.5) * h * 0.13;
-    const y = h * (i === 0 ? 0.62 : 0.52 + rr() * 0.36);
-    const rad = (i === 0 ? 1.9 : 1.15 + rr() * 0.35) * (h / 13);
+    const spread = i === 0 ? 0 : (0.5 + rr() * 0.7) * h * 0.15;
+    const y = h * (i === 0 ? 0.66 : 0.50 + rr() * 0.40);
+    const rad = (i === 0 ? 1.45 : 0.78 + rr() * 0.36) * (h / 13);
     const g = new THREE.SphereGeometry(rad, 8, 6);
     const gp = g.attributes.position;
     for (let k = 0; k < gp.count; k++) {
       gp.setXYZ(k,
-        gp.getX(k) * (1 + (rr() - 0.5) * 0.22),
-        gp.getY(k) * (1 + (rr() - 0.5) * 0.16),
-        gp.getZ(k) * (1 + (rr() - 0.5) * 0.22));
+        gp.getX(k) * (1 + (rr() - 0.5) * 0.26),
+        gp.getY(k) * 0.84 * (1 + (rr() - 0.5) * 0.2),
+        gp.getZ(k) * (1 + (rr() - 0.5) * 0.26));
     }
     g.computeVertexNormals();
     const cols = new Float32Array(gp.count * 3);

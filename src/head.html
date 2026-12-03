@@ -68,6 +68,13 @@
     position:fixed;left:36px;top:30px;z-index:20;
     display:flex;align-items:flex-start;gap:13px;
     pointer-events:none;
+    isolation:isolate;
+  }
+  /* 题签底：从左向右淡出，保证压在树冠上也读得清 */
+  #brand::before{
+    content:"";position:absolute;left:-24px;top:-18px;right:-46px;bottom:-16px;
+    background:linear-gradient(100deg,rgba(246,240,226,.94) 0%,rgba(246,240,226,.88) 58%,rgba(246,240,226,0) 100%);
+    z-index:-1;
   }
   .brand-mark{
     width:36px;height:52px;margin-top:2px;
@@ -103,8 +110,9 @@
   }
   .dock-row{display:flex;align-items:center;gap:9px}
   .lb{
-    font-size:10.5px;letter-spacing:.26em;color:var(--ink-3);
+    font-size:10.5px;letter-spacing:.26em;color:#5f5445;
     writing-mode:horizontal-tb;
+    text-shadow:0 0 6px rgba(248,242,230,.95),0 0 2px rgba(248,242,230,1);
   }
   .seg{
     display:flex;
@@ -168,8 +176,8 @@
   /* ── 引文卡 ── */
   #card{
     position:fixed;right:30px;bottom:40px;z-index:22;
-    width:344px;max-width:calc(100vw - 60px);
-    max-height:min(58vh,520px);
+    width:388px;max-width:calc(100vw - 60px);
+    max-height:min(66vh,600px);
     overflow:auto;overscroll-behavior:contain;
     padding:20px 22px 18px;
     background:var(--ui);
@@ -198,7 +206,7 @@
   #card blockquote{
     margin:0;
     font-family:var(--serif);
-    font-size:16.5px;line-height:2;letter-spacing:.06em;
+    font-size:15.5px;line-height:1.9;letter-spacing:.04em;
     color:#2a231c;
     text-indent:0;
   }
@@ -206,12 +214,74 @@
     margin:12px 0 0;font-size:10.5px;letter-spacing:.16em;color:var(--ink-3);
     text-align:right;
   }
-  .card-note{
-    margin:14px 0 0;padding-top:13px;
-    border-top:1px solid var(--line);
-    font-size:12px;line-height:1.85;letter-spacing:.03em;color:var(--ink-2);
+  /* ── 右侧通用面板（结构 / 检测） ── */
+  .panel{
+    position:fixed;right:30px;top:120px;z-index:26;
+    width:392px;max-width:calc(100vw - 60px);
+    max-height:min(calc(100vh - 200px),620px);
+    overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
+    padding:18px 20px 16px;
+    background:var(--ui);
+    border:1px solid var(--line);
+    border-top:2px solid var(--red);
+    backdrop-filter:blur(9px);
+    box-shadow:0 26px 50px -34px rgba(40,28,18,.85);
+    opacity:0;transform:translateY(-10px);
+    pointer-events:none;
+    transition:opacity .35s ease,transform .35s cubic-bezier(.2,.8,.25,1);
   }
-  .card-note b{color:var(--teal);font-weight:600}
+  .panel.open{opacity:1;transform:none;pointer-events:auto}
+  .pn-lb{
+    margin:16px 0 8px;padding-bottom:5px;
+    font-size:10px;letter-spacing:.24em;color:var(--ink-3);
+    border-bottom:1px solid var(--line);
+  }
+
+  /* 原声清单 */
+  .vc{
+    display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;
+    width:100%;text-align:left;
+    padding:9px 10px;margin-bottom:5px;
+    border:1px solid var(--line);background:rgba(250,245,233,.5);
+    transition:background .22s,border-color .22s;
+  }
+  .vc:hover{background:rgba(250,245,233,.95);border-color:var(--red)}
+  .vc.off{opacity:.45}
+  .vc.off:hover{border-color:var(--line);background:rgba(250,245,233,.5)}
+  .vc-n{font-family:var(--serif);font-size:13px;letter-spacing:.05em;color:#2b241d}
+  .vc-b{
+    font-family:var(--serif);font-size:10.5px;color:var(--red);
+    border:1px solid rgba(168,68,46,.4);padding:2px 7px;
+  }
+  .vc.off .vc-b{color:var(--ink-3);border-color:var(--line-2)}
+  .vc-q{
+    grid-column:1 / -1;
+    font-size:10.5px;line-height:1.65;color:var(--ink-3);
+    margin-top:2px;
+  }
+
+  /* ── 章节收起 ── */
+  .ch-head{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    width:100%;padding:2px 8px 8px;margin-bottom:2px;
+    border-bottom:1px solid var(--line);
+  }
+  .ch-head-t{font-size:10px;letter-spacing:.28em;color:var(--ink-3)}
+  .ch-fold-ic{font-size:13px;line-height:1;color:var(--ink-2)}
+  #chapters.min{
+    width:auto;padding:0;background:none;border:0;
+    box-shadow:none;backdrop-filter:none;overflow:visible;
+  }
+  #chapters.min .ch{display:none}
+  #chapters.min .ch-head{
+    width:auto;padding:8px 10px;margin:0;
+    border:1px solid var(--line);background:rgba(247,241,229,.9);
+    backdrop-filter:blur(9px);
+    box-shadow:0 18px 34px -30px rgba(40,28,18,.9);
+  }
+  #chapters.min .ch-head-t{display:none}
+
+  /* ── 提示 ── */
 
   /* ── 三维标注 ── */
   #labels{position:fixed;inset:0;z-index:12;pointer-events:none;overflow:hidden}
@@ -274,6 +344,92 @@
   .ix-foot{
     margin:12px 0 0;padding-top:10px;border-top:1px solid var(--line);
     font-size:10px;line-height:1.7;letter-spacing:.06em;color:var(--ink-3);
+  }
+
+  /* ── 原声 ── */
+  .voice-btn{
+    display:inline-flex;align-items:center;gap:8px;
+    margin:14px 0 0;padding:7px 14px 8px;
+    border:1px solid rgba(168,68,46,.55);color:var(--red);
+    font-size:11.5px;letter-spacing:.07em;
+    background:rgba(168,68,46,.05);
+    transition:background .25s,color .25s,border-color .25s;
+  }
+  .voice-btn:hover{background:var(--red);color:#fdf8ec;border-color:var(--red)}
+  .voice-btn .ic{font-size:9px;line-height:1}
+  .voice-btn .tm{font-family:var(--serif);font-size:10px;opacity:.72;letter-spacing:.04em}
+  .voice-btn[disabled]{
+    opacity:.42;border-color:var(--line-2);color:var(--ink-3);background:none;cursor:not-allowed;
+  }
+  .voice-btn.none{
+    border-color:transparent;background:none;color:var(--ink-3);
+    cursor:default;opacity:1;letter-spacing:.1em;
+  }
+  .voice-btn.none:hover{background:none;color:var(--ink-3);border-color:transparent}
+
+  #player{
+    position:fixed;right:30px;bottom:40px;z-index:42;
+    width:368px;max-width:calc(100vw - 28px);
+    background:var(--ui);
+    border:1px solid var(--line);border-top:2px solid var(--red);
+    backdrop-filter:blur(9px);
+    box-shadow:0 30px 56px -30px rgba(40,28,18,.92);
+    opacity:0;transform:translateY(14px);pointer-events:none;
+    transition:opacity .35s ease,transform .35s cubic-bezier(.2,.8,.25,1);
+  }
+  #player.open{opacity:1;transform:none;pointer-events:auto}
+  .pl-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px 8px}
+  .pl-t{
+    font-family:var(--serif);font-size:12.5px;letter-spacing:.08em;color:#2b241d;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .pl-frame{position:relative;width:100%;aspect-ratio:16/9;background:#111}
+  .pl-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+  .pl-loading{
+    position:absolute;inset:0;z-index:1;
+    display:grid;place-items:center;
+    background:#1b1712;color:#bfb3a0;
+    font-size:11px;letter-spacing:.18em;
+  }
+  .pl-bar{height:2px;background:rgba(120,102,78,.16);position:relative;overflow:hidden}
+  .pl-bar i{position:absolute;left:0;top:0;height:100%;width:0;background:var(--red)}
+  .pl-done{
+    position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:11px;
+    background:rgba(30,24,17,.84);color:#f5efe2;
+  }
+  .pl-done button{
+    border:1px solid rgba(245,239,226,.55);padding:7px 20px;
+    font-family:var(--serif);font-size:12px;letter-spacing:.18em;text-indent:.18em;color:#f5efe2;
+    transition:background .25s,color .25s;
+  }
+  .pl-done button:hover{background:#f5efe2;color:#2a231c}
+  .pl-done span{font-size:9.5px;letter-spacing:.16em;opacity:.62}
+  .pl-foot{
+    margin:0;padding:8px 12px 10px;
+    font-size:9.5px;line-height:1.65;letter-spacing:.02em;color:var(--ink-3);
+  }
+  .pl-foot a{color:var(--ink-2);text-decoration:underline;text-underline-offset:2px}
+  /* 播放器占右下角，卡片让到它上方，不横移到画面正中挡景 */
+  #card.shift{bottom:352px;max-height:min(calc(100vh - 420px),300px)}
+
+  /* 原声清单 */
+  .vc{
+    display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;
+    width:100%;text-align:left;
+    padding:9px 10px;margin-bottom:5px;
+    border:1px solid var(--line);background:rgba(250,245,233,.5);
+    transition:background .22s,border-color .22s;
+  }
+  .vc:hover{background:rgba(250,245,233,.95);border-color:var(--red)}
+  .vc-n{font-family:var(--serif);font-size:13px;letter-spacing:.05em;color:#2b241d}
+  .vc-b{
+    font-family:var(--serif);font-size:10.5px;color:var(--red);
+    border:1px solid rgba(168,68,46,.4);padding:2px 7px;
+  }
+  .vc-q{
+    grid-column:1 / -1;
+    font-size:10.5px;line-height:1.65;color:var(--ink-3);
+    margin-top:2px;
   }
 
   /* ── 提示 ── */
@@ -377,6 +533,11 @@
     .ch-s{display:none}
     .ch-t{font-size:13px;letter-spacing:.14em}
     #card{right:14px;left:14px;width:auto;bottom:88px;max-height:44vh;padding:16px 18px}
+    .panel{left:14px;right:14px;width:auto;top:auto;bottom:88px;max-height:52vh;padding:15px 16px}
+    #player{right:14px;left:14px;bottom:88px;width:auto}
+    #card.shift{bottom:calc(96px + 54vw);max-height:34vh}
+    .ch-head{display:none}
+    #index{right:14px;top:64px;width:auto;left:14px;max-height:46vh}
     #card blockquote{font-size:15px;line-height:1.95}
     #hint{display:none}
     .frame{inset:7px}
@@ -386,6 +547,7 @@
   @media (max-height: 620px){
     #chapters{bottom:12px}
     #card{bottom:12px}
+    .panel{bottom:12px;max-height:calc(100vh - 24px)}
   }
 </style>
 </head>
@@ -419,7 +581,33 @@
       <button id="index-btn">碑目</button>
     </div>
   </div>
+  <div class="dock-row">
+    <span class="lb">听</span>
+    <div class="seg">
+      <button id="voice-btn">史铁生原声</button>
+    </div>
+  </div>
 </nav>
+
+<aside class="panel" id="voice" aria-label="史铁生原声">
+  <div class="card-top">
+    <span class="kicker">史铁生原声 · 四段</span>
+    <button class="card-x" id="voice-x" aria-label="关闭">×</button>
+  </div>
+  <p class="pn-lb" style="margin-top:2px">点击任一段，在右下角播放</p>
+  <div id="voice-list"></div>
+  <p class="ix-foot" id="voice-note"></p>
+</aside>
+
+<div id="player" aria-label="原声播放器">
+  <div class="pl-top">
+    <span class="pl-t" id="pl-t">史铁生原声</span>
+    <button class="card-x" id="pl-x" aria-label="关闭">×</button>
+  </div>
+  <div class="pl-frame" id="pl-frame"></div>
+  <div class="pl-bar"><i id="pl-prog"></i></div>
+  <p class="pl-foot" id="pl-foot"></p>
+</div>
 
 <aside id="index" aria-label="碑目">
   <div class="ix-top">
@@ -430,7 +618,12 @@
   <p class="ix-foot">碑面刻《我与地坛》原文，点击可飞到碑前</p>
 </aside>
 
-<nav id="chapters"></nav>
+<nav id="chapters">
+  <button class="ch-head" id="ch-fold" aria-label="收起章节">
+    <span class="ch-head-t">九章 · 动线</span>
+    <span class="ch-fold-ic" id="ch-fold-ic">−</span>
+  </button>
+</nav>
 
 <aside id="card" aria-live="polite">
   <div class="card-top">
@@ -438,14 +631,14 @@
     <button class="card-x" id="card-x" aria-label="关闭">×</button>
   </div>
   <blockquote id="card-quote"></blockquote>
+  <button class="voice-btn none" id="card-voice">此段无原声</button>
   <p class="card-src" id="card-src">史铁生《我与地坛》</p>
-  <p class="card-note" id="card-note"></p>
 </aside>
 
 <div id="labels"></div>
 
 <p id="hint">
-  <kbd>1</kbd>–<kbd>9</kbd> 章节 · <kbd>I</kbd> 碑目 · <kbd>L</kbd> 引文 · <kbd>F</kbd> 脚印 · <kbd>R</kbd> 复位 · 点碑读原文
+  <kbd>1</kbd>–<kbd>9</kbd> 章节 · <kbd>I</kbd> 碑目 · <kbd>V</kbd> 原声 · <kbd>L</kbd> 引文 · <kbd>F</kbd> 脚印 · <kbd>R</kbd> 复位
 </p>
 
 <span class="credit">Three.js r160 · 全部几何体由代码生成</span>

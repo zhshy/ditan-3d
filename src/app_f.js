@@ -28,23 +28,168 @@ SPOTS.forEach((s, i) => {
   b.addEventListener('click', () => { focusSpot(i); closeIndex(); });
   indexEl.appendChild(b);
 });
-function openIndex() { $('#index').classList.add('open'); }
-function closeIndex() { $('#index').classList.remove('open'); }
-$('#index-btn').addEventListener('click', () => {
-  $('#index').classList.contains('open') ? closeIndex() : openIndex();
-});
+function openIndex() { openPanel('#index'); }
+function closeIndex() { closePanel('#index'); }
+$('#index-btn').addEventListener('click', () => togglePanel('#index'));
 $('#index-x').addEventListener('click', closeIndex);
 
-/* ── 引文卡 ───────────────────────────────────────────────────────────── */
+/* ── 引文卡：原文 + 三段考点 ──────────────────────────────────────────── */
 const cardEl = $('#card');
-function openCard(kicker, quote, note) {
+
+function openCard(kicker, s) {
   $('#card-kicker').textContent = kicker;
-  $('#card-quote').textContent = quote;
-  $('#card-note').innerHTML = note;
+  $('#card-quote').textContent = s.quote;
   cardEl.classList.add('open');
+  cardEl.scrollTop = 0;
+  refreshCardVoice(s);
 }
 function closeCard() { cardEl.classList.remove('open'); }
 $('#card-x').addEventListener('click', closeCard);
+
+/* ── 右侧面板的统一开关（结构 / 检测 / 碑目 互斥） ────────────────────── */
+const PANELS = ['#index', '#voice'];
+function openPanel(sel) {
+  PANELS.forEach((p) => { if (p !== sel) $(p).classList.remove('open'); });
+  closeCard();                 // 右侧同位置，引文卡让位
+  $(sel).classList.add('open');
+}
+function closePanel(sel) { $(sel).classList.remove('open'); }
+function togglePanel(sel) {
+  $(sel).classList.contains('open') ? closePanel(sel) : openPanel(sel);
+}
+
+/* ── 史铁生原声 ───────────────────────────────────────────────────────── */
+const playerEl = $('#player');
+const plFrame = $('#pl-frame');
+
+function playerSrc(clip) {
+  const p = new URLSearchParams({
+    bvid: VOICE.bvid,
+    cid: VOICE.cid,
+    aid: VOICE.aid,
+    autoplay: '1',
+    t: String(clip.at),
+    danmaku: '0',
+    high_quality: '1',
+    as_wide: '1',
+  });
+  return `https://player.bilibili.com/player.html?${p.toString()}`;
+}
+
+let clipTimer = 0, clipRAF = 0, clipGuard = 0;
+
+function stopClip() {
+  clearTimeout(clipTimer); clipTimer = 0;
+  clearTimeout(clipGuard); clipGuard = 0;
+  cancelAnimationFrame(clipRAF); clipRAF = 0;
+}
+
+/* 播到该段落结束点：只能靠卸载 iframe 停声，B 站播放器不让外部暂停 */
+function finishClip(clip) {
+  stopClip();
+  $('#pl-prog').style.width = '100%';
+  plFrame.innerHTML =
+    `<div class="pl-done"><button id="pl-again">▶ 重播</button>`
+    + `<span>本段 ${clip.dur} 秒 · 已播完</span></div>`;
+  const again = $('#pl-again');
+  if (again) again.addEventListener('click', () => playClip(clip));
+}
+
+/* 播放器起来之后才开始计时，否则切片会把加载时间也算进去 */
+function beginClock(clip) {
+  clearTimeout(clipGuard); clipGuard = 0;
+  const t0 = performance.now();
+  const tick = () => {
+    const e = (performance.now() - t0) / 1000;
+    const p = Math.min(1, e / clip.dur);
+    $('#pl-prog').style.width = `${(p * 100).toFixed(1)}%`;
+    if (p < 1) clipRAF = requestAnimationFrame(tick);
+  };
+  clipRAF = requestAnimationFrame(tick);
+  clipTimer = setTimeout(() => finishClip(clip), clip.dur * 1000);
+}
+
+function playClip(clip) {
+  if (!navigator.onLine) { openPanel('#voice'); return; }
+  stopClip();
+  $('#pl-t').textContent = `${clip.name} · ${mmss(clip.at)}–${mmss(clip.at + clip.dur)}`;
+  plFrame.innerHTML = '<div class="pl-loading" id="pl-loading">正在载入播放器</div>';
+  {
+    const ifr = document.createElement('iframe');
+    ifr.src = playerSrc(clip);
+    ifr.setAttribute('allow', 'autoplay; fullscreen; encrypted-media');
+    ifr.setAttribute('allowfullscreen', '');
+    ifr.setAttribute('scrolling', 'no');
+    ifr.setAttribute('frameborder', '0');
+    ifr.title = '史铁生原声';
+    ifr.addEventListener('load', () => {
+      const l = $('#pl-loading');
+      if (l) l.remove();
+    });
+    plFrame.appendChild(ifr);
+  }
+  $('#pl-prog').style.width = '0%';
+  $('#pl-foot').innerHTML =
+    `本段 ${clip.dur} 秒，播完自动停 · UP 主 ${VOICE.up} · `
+    + `<a href="https://www.bilibili.com/video/${VOICE.bvid}/?t=${clip.at}" target="_blank" rel="noopener">原视频</a>`;
+  playerEl.classList.add('open');
+  cardEl.classList.add('shift');
+  closePanel('#voice');
+
+  clipGuard = setTimeout(() => beginClock(clip), 2400);
+}
+
+function closePlayer() {
+  stopClip();
+  playerEl.classList.remove('open');
+  cardEl.classList.remove('shift');
+  // 清空 iframe 才会真正停下声音
+  setTimeout(() => {
+    if (!playerEl.classList.contains('open')) {
+      plFrame.innerHTML = '';
+      $('#pl-prog').style.width = '0%';
+    }
+  }, 420);
+}
+$('#pl-x').addEventListener('click', closePlayer);
+
+/* 原声清单 */
+{
+  const listEl = $('#voice-list');
+  VOICE.clips.forEach((c, i) => {
+    const b = document.createElement('button');
+    b.className = 'vc';
+    b.innerHTML = `<span class="vc-n">${c.name}</span><span class="vc-b">${mmss(c.at)}</span><span class="vc-q">${c.text}</span>`;
+    b.addEventListener('click', () => playClip(c));
+    listEl.appendChild(b);
+  });
+  $('#voice-note').textContent = VOICE.note;
+}
+$('#voice-btn').addEventListener('click', () => togglePanel('#voice'));
+$('#voice-x').addEventListener('click', () => closePanel('#voice'));
+
+/* 卡片里的播放键：只在该段确有原声时出现 */
+function refreshCardVoice(s) {
+  const vb = $('#card-voice');
+  const idx = s ? SPOTS.indexOf(s) : -1;
+  const clip = idx >= 0 ? clipOfSpot(idx) : null;
+  if (!clip) {
+    vb.className = 'voice-btn none';
+    vb.disabled = true;
+    vb.textContent = '此段无原声';
+    vb.title = '史铁生的原声只留了开篇与结尾数段';
+    vb.onclick = null;
+    return;
+  }
+  vb.className = 'voice-btn';
+  vb.disabled = !navigator.onLine;
+  vb.innerHTML = `<span class="ic">▶</span>史铁生原声<span class="tm">${mmss(clip.at)}–${mmss(clip.at + clip.dur)}</span>`;
+  vb.title = navigator.onLine ? `播放本段 ${clip.dur} 秒` : '离线不可用，需联网';
+  vb.onclick = () => playClip(clip);
+}
+window.addEventListener('online', () => { if (cardEl.classList.contains('open')) refreshCardVoice(activeSpotObj()); });
+window.addEventListener('offline', () => { if (cardEl.classList.contains('open')) refreshCardVoice(activeSpotObj()); });
+function activeSpotObj() { return activeSpot >= 0 ? SPOTS[activeSpot] : null; }
 
 /* ── 相机飞行 ─────────────────────────────────────────────────────────── */
 const fly = {
@@ -103,7 +248,7 @@ function focusSpot(i) {
   const s = SPOTS[i];
   activeSpot = i;
   flyTo(s.view.pos, s.view.target, 1.9);
-  openCard('原文 · 我与地坛', s.quote, s.note);
+  openCard('原文 · 我与地坛', s);
   labelEls.forEach((el, k) => el.classList.toggle('on', k === i));
   if (s.id === 'track') setLayer('foot', true);
 }
@@ -124,6 +269,13 @@ function updateChapterUI() {
   chapterEls.forEach((el, i) => el.classList.toggle('on', i === activeChapter));
 }
 
+/* 章节列表收起 / 展开 */
+const chaptersWrap = $('#chapters');
+$('#ch-fold').addEventListener('click', () => {
+  const min = chaptersWrap.classList.toggle('min');
+  $('#ch-fold-ic').textContent = min ? '+' : '−';
+});
+
 function applyChapter(i, dur = 2.8) {
   const c = CHAPTERS[i];
   activeChapter = i;
@@ -132,7 +284,7 @@ function applyChapter(i, dur = 2.8) {
   if (c.spot >= 0) {
     const s = SPOTS[c.spot];
     activeSpot = c.spot;
-    openCard(`第${c.no}章 · ${c.name}`, s.quote, s.note);
+    openCard(`第${c.no}章 · ${c.name}`, s);
     labelEls.forEach((el, k) => el.classList.toggle('on', k === c.spot));
     if (s.id === 'track') setLayer('foot', true);
   } else {
@@ -164,13 +316,17 @@ document.addEventListener('keydown', (e) => {
   if (k >= '1' && k <= '9') { applyChapter(+k - 1); return; }
   if (k === 'l') setLayer('label', !layers.label);
   else if (k === 'f') setLayer('foot', !layers.foot);
-  else if (k === 'i') { $('#index').classList.contains('open') ? closeIndex() : openIndex(); }
+  else if (k === 'i') { togglePanel('#index'); }
+  else if (k === 'v') { togglePanel('#voice'); }
   else if (k === 'r') {
     activeChapter = -1; activeSpot = -1;
     updateChapterUI(); closeCard();
     labelEls.forEach((el) => el.classList.remove('on'));
     flyTo([128, 62, 112], [0, 4, 0], 2.4);
-  } else if (k === 'escape') { closeCard(); closeIndex(); }
+  } else if (k === 'escape') {
+    closeCard(); closePlayer();
+    closeIndex(); closePanel('#voice');
+  }
 });
 
 document.querySelectorAll('#seg-layer button').forEach((b) => {
@@ -330,7 +486,7 @@ window.__DITAN__ = { scene, camera, renderer, THREE, SPOTS, CHAPTERS, controls, 
       camera.lookAt(controls.target);
       const sp = parseInt(q.get('spot') ?? '-1', 10);
       if (sp >= 0) {
-        openCard('原文 · 我与地坛', SPOTS[sp].quote, SPOTS[sp].note);
+        openCard('原文 · 我与地坛', SPOTS[sp]);
       }
     } else if (c >= 0 && c < CHAPTERS.length) {
       camera.position.set(...CHAPTERS[c].view.pos);
@@ -340,10 +496,15 @@ window.__DITAN__ = { scene, camera, renderer, THREE, SPOTS, CHAPTERS, controls, 
       const sp = CHAPTERS[c].spot;
       if (sp >= 0) {
         activeSpot = sp;
-        openCard(`第${CHAPTERS[c].no}章 · ${CHAPTERS[c].name}`, SPOTS[sp].quote, SPOTS[sp].note);
+        openCard(`第${CHAPTERS[c].no}章 · ${CHAPTERS[c].name}`, SPOTS[sp]);
       }
     }
     trackProgress = 1;
+    if (q.get('panel') === 'voice') openPanel('#voice');
+    if (q.get('voice')) {
+      const vc = VOICE.clips.find((c) => c.id === q.get('voice'));
+      if (vc) playClip(vc);
+    }
     if (q.get('off')) {
       document.querySelectorAll('#brand,#dock,#chapters,#hint,.frame,.credit,#labels').forEach((el) => {
         if (el) el.style.display = 'none';
