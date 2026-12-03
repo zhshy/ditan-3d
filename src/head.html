@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>我与地坛 · 一座园子的三维速写</title>
-<meta name="description" content="用 Three.js r160 重建史铁生笔下的地坛：方泽坛、朱红颓墙、老柏、荒草、车辙与母亲的脚印。">
+<title>我与地坛 · 一座园子的三维实体</title>
+<meta name="description" content="按地坛真实形制重建：方泽坛、泽渠、两重壝墙、皇祇室、神库院、斋宫、内外坛墙。园中十二处立碑，刻《我与地坛》原文。">
 <style>
   :root{
     --paper:#f1e9d9;
@@ -131,6 +131,9 @@
     position:fixed;left:36px;bottom:40px;z-index:20;
     display:grid;gap:2px;
     width:250px;
+    max-height:calc(100vh - 120px);
+    overflow-y:auto;overscroll-behavior:contain;
+    scrollbar-width:thin;
     padding:10px 9px;
     background:rgba(247,241,229,.84);
     border:1px solid var(--line);
@@ -240,6 +243,38 @@
   .hs.on .hs-dot{background:var(--ochre);box-shadow:0 0 0 4px rgba(168,123,50,.18),0 0 16px rgba(168,123,50,.5)}
   #labels.hide{opacity:0;pointer-events:none}
   #labels.hide .hs{pointer-events:none}
+
+  /* ── 碑目 ── */
+  #index{
+    position:fixed;right:30px;top:120px;z-index:24;
+    width:250px;max-width:calc(100vw - 60px);
+    max-height:min(62vh,560px);overflow:auto;overscroll-behavior:contain;
+    padding:16px 16px 12px;
+    background:var(--ui);
+    border:1px solid var(--line);
+    border-top:2px solid var(--red);
+    backdrop-filter:blur(9px);
+    box-shadow:0 26px 50px -34px rgba(40,28,18,.85);
+    opacity:0;transform:translateY(-10px);
+    pointer-events:none;
+    transition:opacity .35s ease,transform .35s cubic-bezier(.2,.8,.25,1);
+  }
+  #index.open{opacity:1;transform:none;pointer-events:auto}
+  .ix-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+  #index-list{display:grid;grid-template-columns:1fr 1fr;gap:1px}
+  .ix{
+    display:flex;align-items:baseline;gap:7px;
+    padding:7px 6px;text-align:left;
+    border-left:2px solid transparent;
+    transition:background .25s,border-color .25s;
+  }
+  .ix:hover{background:rgba(250,245,233,.7);border-left-color:rgba(168,68,46,.5)}
+  .ix-n{font-size:9.5px;color:var(--ink-3);flex:none;letter-spacing:.04em}
+  .ix-t{font-family:var(--serif);font-size:13px;letter-spacing:.1em;color:#2b241d}
+  .ix-foot{
+    margin:12px 0 0;padding-top:10px;border-top:1px solid var(--line);
+    font-size:10px;line-height:1.7;letter-spacing:.06em;color:var(--ink-3);
+  }
 
   /* ── 提示 ── */
   #hint{
@@ -365,29 +400,11 @@
   <div class="brand-mark">地坛</div>
   <div>
     <h1>我与地坛</h1>
-    <p class="brand-sub">史铁生 · 一座园子的三维速写</p>
+    <p class="brand-sub">史铁生 · 按真实形制重建的三维地坛</p>
   </div>
 </header>
 
 <nav id="dock">
-  <div class="dock-row">
-    <span class="lb">时辰</span>
-    <div class="seg" id="seg-time">
-      <button data-time="dawn">晨</button>
-      <button data-time="noon">午</button>
-      <button data-time="dusk" class="on">暮</button>
-      <button data-time="night">夜</button>
-    </div>
-  </div>
-  <div class="dock-row">
-    <span class="lb">天气</span>
-    <div class="seg" id="seg-weather">
-      <button data-weather="clear" class="on">晴</button>
-      <button data-weather="rain">雨</button>
-      <button data-weather="snow">雪</button>
-      <button data-weather="leaf">叶</button>
-    </div>
-  </div>
   <div class="dock-row">
     <span class="lb">图层</span>
     <div class="seg" id="seg-layer">
@@ -396,7 +413,22 @@
       <button data-layer="label" class="on">引文</button>
     </div>
   </div>
+  <div class="dock-row">
+    <span class="lb">碑刻</span>
+    <div class="seg">
+      <button id="index-btn">碑目</button>
+    </div>
+  </div>
 </nav>
+
+<aside id="index" aria-label="碑目">
+  <div class="ix-top">
+    <span class="kicker">园中十二碑</span>
+    <button class="card-x" id="index-x" aria-label="关闭">×</button>
+  </div>
+  <div id="index-list"></div>
+  <p class="ix-foot">碑面刻《我与地坛》原文，点击可飞到碑前</p>
+</aside>
 
 <nav id="chapters"></nav>
 
@@ -413,7 +445,7 @@
 <div id="labels"></div>
 
 <p id="hint">
-  <kbd>1</kbd>–<kbd>5</kbd> 章节 · <kbd>T</kbd> 时辰 · <kbd>W</kbd> 天气 · <kbd>L</kbd> 引文 · <kbd>R</kbd> 复位 · 拖拽环视
+  <kbd>1</kbd>–<kbd>9</kbd> 章节 · <kbd>I</kbd> 碑目 · <kbd>L</kbd> 引文 · <kbd>F</kbd> 脚印 · <kbd>R</kbd> 复位 · 点碑读原文
 </p>
 
 <span class="credit">Three.js r160 · 全部几何体由代码生成</span>
@@ -426,6 +458,10 @@
     <p class="veil-quote">
       十五年前的一个下午，我摇着轮椅进入园中，<br>
       它为一个失魂落魄的人把一切都准备好了。
+    </p>
+    <p class="veil-quote" style="margin-top:14px;font-size:12px;opacity:.72">
+      方泽坛 · 泽渠 · 两重壝墙 · 皇祇室 · 神库院 · 斋宫<br>
+      园中十二处立碑，碑面刻原文
     </p>
     <button id="enter" disabled>正在铺陈</button>
     <p class="veil-status" id="veil-status">载入 Three.js r160 …</p>
