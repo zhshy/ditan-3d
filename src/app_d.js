@@ -90,8 +90,8 @@ function cypress(x, z, h, seed, blobs = 6) {
   }
 
   // 树冠：一列压扁的多面体，做出柏树的水滴轮廓
-  const cBot = new THREE.Color(0x26311d);
-  const cTop = new THREE.Color(0x596b40);
+  const cBot = new THREE.Color(0x3a4b2c);
+  const cTop = new THREE.Color(0x7d9159);
   for (let i = 0; i < blobs; i++) {
     const t = i / (blobs - 1);
     const y = h * 0.40 + t * h * 0.66;
@@ -101,14 +101,14 @@ function cypress(x, z, h, seed, blobs = 6) {
     for (let k = 0; k < gp.count; k++) {
       gp.setXYZ(k,
         gp.getX(k) * (1 + (rr() - 0.5) * 0.18),
-        gp.getY(k) * (1 + (rr() - 0.5) * 0.16) * 1.24,
+        gp.getY(k) * (1 + (rr() - 0.5) * 0.16) * 1.30,
         gp.getZ(k) * (1 + (rr() - 0.5) * 0.18));
     }
     g.computeVertexNormals();
     const cols = new Float32Array(gp.count * 3);
     const base = cBot.clone().lerp(cTop, clamp(t * 0.8 + rr() * 0.25, 0, 1));
     for (let k = 0; k < gp.count; k++) {
-      const f = 0.80 + rr() * 0.4;
+      const f = 0.86 + rr() * 0.34;
       cols[k * 3] = base.r * f;
       cols[k * 3 + 1] = base.g * f;
       cols[k * 3 + 2] = base.b * f;
@@ -147,20 +147,21 @@ function ginkgo(x, z, h, seed) {
   // 树冠：一枚主冠 + 四枚侧冠，整体呈横展的卵形
   const cA = new THREE.Color(0xe0aa2e);
   const cB = new THREE.Color(0xfae3a0);
-  const N = 8;
+  const N = 3;
   for (let i = 0; i < N; i++) {
     const t = i / (N - 1);
     const ang = rr() * 6.28;
-    const spread = i === 0 ? 0 : (0.5 + rr() * 0.7) * h * 0.15;
+    const spread = i === 0 ? 0 : (0.34 + rr() * 0.40) * h * 0.15;
     const y = h * (i === 0 ? 0.66 : 0.50 + rr() * 0.40);
-    const rad = (i === 0 ? 1.45 : 0.78 + rr() * 0.36) * (h / 13);
-    const g = new THREE.SphereGeometry(rad, 8, 6);
+    const rad = (i === 0 ? 1.95 : 1.30 + rr() * 0.26) * (h / 13);
+    /* 分段给足，再按顶点做不规则扰动——球面分界才不会看成一串糖葫芦 */
+    const g = new THREE.SphereGeometry(rad, 14, 10);
     const gp = g.attributes.position;
     for (let k = 0; k < gp.count; k++) {
-      gp.setXYZ(k,
-        gp.getX(k) * (1 + (rr() - 0.5) * 0.26),
-        gp.getY(k) * 0.84 * (1 + (rr() - 0.5) * 0.2),
-        gp.getZ(k) * (1 + (rr() - 0.5) * 0.26));
+      const jx = 1 + (rr() - 0.5) * 0.34;
+      const jy = 1 + (rr() - 0.5) * 0.28;
+      const jz = 1 + (rr() - 0.5) * 0.34;
+      gp.setXYZ(k, gp.getX(k) * jx, gp.getY(k) * 0.86 * jy, gp.getZ(k) * jz);
     }
     g.computeVertexNormals();
     const cols = new Float32Array(gp.count * 3);

@@ -38,7 +38,7 @@ const OUT_HALF = A.WALL_OUT / 2;
 /* ── 坛面石纹：外圈小石，中心六六方石 ─────────────────────────────────── */
 function altarDeckTexture(sizeM, px = 1024) {
   const c = cvs(px, px), x = c.getContext('2d');
-  x.fillStyle = '#a9aa9e';
+  x.fillStyle = '#b9baac';
   x.fillRect(0, 0, px, px);
   const s = px / sizeM;                 // 像素 / 米
   const cell = 0.82 * s;
@@ -46,8 +46,14 @@ function altarDeckTexture(sizeM, px = 1024) {
   for (let i = 0; i < n; i++) {
     for (let j = 0; j < n; j++) {
       const v = rnd(-8, 8);
-      x.fillStyle = `rgb(${168 + v},${170 + v},${158 + v})`;
-      x.fillRect(i * cell + 0.8, j * cell + 0.8, cell - 1.6, cell - 1.6);
+      x.fillStyle = `rgb(${186 + v},${188 + v},${174 + v})`;
+      x.fillRect(i * cell + 1.6, j * cell + 1.6, cell - 3.2, cell - 3.2);
+      // 石缝压深，远处也能看出是石板铺的
+      x.fillStyle = 'rgba(74,78,66,.46)';
+      x.fillRect(i * cell, j * cell, cell, 3);
+      x.fillRect(i * cell, j * cell, 3, cell);
+      x.fillStyle = 'rgba(238,238,226,.28)';
+      x.fillRect(i * cell + 3, j * cell + 3, cell - 6, 1.4);
       if (R() < 0.3) {
         x.fillStyle = `rgba(210,210,196,${rnd(0.03, 0.1)})`;
         x.fillRect(i * cell + rnd(2, cell - 8), j * cell + rnd(2, cell - 8), rnd(3, 14), rnd(3, 14));
@@ -60,8 +66,8 @@ function altarDeckTexture(sizeM, px = 1024) {
   for (let i = 0; i < 6; i++) {
     for (let j = 0; j < 6; j++) {
       const v = rnd(-6, 6);
-      x.fillStyle = `rgb(${176 + v},${178 + v},${166 + v})`;
-      x.fillRect(c0 + i * big + 1, c0 + j * big + 1, big - 2, big - 2);
+      x.fillStyle = `rgb(${196 + v},${198 + v},${184 + v})`;
+      x.fillRect(c0 + i * big + 1.4, c0 + j * big + 1.4, big - 2.8, big - 2.8);
     }
   }
   return c;
@@ -74,11 +80,11 @@ function altarDeckTexture(sizeM, px = 1024) {
   const texLow = mkTex(altarDeckTexture(A.LOW), 1, 1);
   texLow.wrapS = texLow.wrapT = THREE.ClampToEdgeWrapping;
 
-  const eiyeUp = new THREE.MeshStandardMaterial({ map: texUp, color: 0xc6c8ba, roughness: 0.9, metalness: 0 });
-  const eiyeLow = new THREE.MeshStandardMaterial({ map: texLow, color: 0xc1c3b5, roughness: 0.92, metalness: 0 });
+  const eiyeUp = new THREE.MeshStandardMaterial({ map: texUp, color: 0xefeee2, roughness: 0.84, metalness: 0 });
+  const eiyeLow = new THREE.MeshStandardMaterial({ map: texLow, color: 0xe8e7da, roughness: 0.86, metalness: 0 });
 
   /* 坛体：四面贴黄琉璃面砖。UV 按世界尺度重算，砖缝才不会被拉成粗条纹 */
-  function tierSides(W, H, y0, tile = 2.2) {
+  function tierSides(W, H, y0, tile = 1.8) {
     const parts = [];
     for (const sx of [-1, 1]) {
       const g = new THREE.PlaneGeometry(W, H);
@@ -92,7 +98,13 @@ function altarDeckTexture(sizeM, px = 1024) {
       g.translate(0, y0 + H / 2, sz * W / 2);
       parts.push(worldUV(g, tile));
     }
-    const m = new THREE.Mesh(mergeGeoms(parts), MAT.yellow);
+    /* 坛壁是四张单面平面围成的壳。three 默认把"背面"渲染进阴影贴图，
+       单面平面的背面会被剔除、不写深度，于是整个坛子投不出影子。
+       这里显式指定双面写阴影。 */
+    const wallMat = MAT.glazedWall.clone();
+    wallMat.shadowSide = THREE.DoubleSide;
+    wallMat.side = THREE.DoubleSide;
+    const m = new THREE.Mesh(mergeGeoms(parts), wallMat);
     m.castShadow = true;
     m.receiveShadow = true;
     scene.add(m);
@@ -137,7 +149,9 @@ function altarDeckTexture(sizeM, px = 1024) {
       for (let i = 0; i < cfg.steps; i++) {
         const outer = cfg.half + (i + 1) * cfg.run;
         const mid = (outer + cfg.half + i * cfg.run) / 2;
-        const h = (i + 1) * rise;
+        /* 序号从坛壁往外数：贴坛壁的一级最高，与坛面齐平，向外逐级降低。
+           之前写成 (i+1)*rise，等于最外侧最高、贴坛壁最低，台阶朝外倒着长。 */
+        const h = (cfg.steps - i) * rise;
         const len = cfg.run;
         if (dir === 'n') addBox('marble', cfg.w, h, len, 0, cfg.y0 + h / 2, -mid, 3.0);
         if (dir === 's') addBox('marble', cfg.w, h, len, 0, cfg.y0 + h / 2, mid, 3.0);
@@ -162,12 +176,12 @@ function altarDeckTexture(sizeM, px = 1024) {
   const water = new THREE.Mesh(
     new THREE.PlaneGeometry(MOAT_OUT * 2 - 0.12, MOAT_OUT * 2 - 0.12),
     new THREE.MeshStandardMaterial({
-      color: 0x6b7d76, roughness: 0.12, metalness: 0.0,
-      emissive: 0x131e1c, emissiveIntensity: 1,
+      color: 0x93a9a2, roughness: 0.06, metalness: 0.16,
+      emissive: 0x1b2a27, emissiveIntensity: 1,
     })
   );
   water.rotation.x = -Math.PI / 2;
-  water.position.y = -0.32;          // 祭前注水，水面接近渠口
+  water.position.y = -0.14;          // 祭前注水，水面接近渠口，从上往下能看见一条水带
   scene.add(water);
 
   /* 泽渠：外壁、渠底（内壁即坛身），四段围合 */

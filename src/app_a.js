@@ -77,12 +77,12 @@ renderer.setSize(window.innerWidth, window.innerHeight, false);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.96;
+renderer.toneMappingExposure = 1.02;
 
 const MAX_ANISO = renderer.capabilities.getMaxAnisotropy();
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(0xcebb9d, 0.0009);
+scene.fog = new THREE.FogExp2(0xdccbb0, 0.00082);
 
 const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.2, 2200);
 camera.position.set(90, 70, 170);
@@ -271,7 +271,7 @@ function eiyeTexture() {
 /* 城砖墁地 */
 function pavingTexture() {
   const c = cvs(512, 512), x = c.getContext('2d');
-  x.fillStyle = '#8b8578';
+  x.fillStyle = '#8a8478';
   x.fillRect(0, 0, 512, 512);
   const rows = 8, rh = 512 / rows;
   for (let r = 0; r < rows; r++) {
@@ -279,7 +279,7 @@ function pavingTexture() {
     for (let b = -1; b < 5; b++) {
       const bx = b * 128 + off, by = r * rh;
       const v = rnd(-10, 10);
-      x.fillStyle = `rgb(${150 + v},${144 + v},${130 + v})`;
+      x.fillStyle = `rgb(${196 + v},${189 + v},${170 + v})`;
       x.fillRect(bx + 2, by + 2, 124, rh - 4);
       for (let k = 0; k < 22; k++) {
         x.fillStyle = `rgba(${R() > 0.5 ? '88,82,68' : '206,198,178'},${rnd(0.02, 0.08)})`;
@@ -289,8 +289,8 @@ function pavingTexture() {
       }
     }
   }
-  x.strokeStyle = 'rgba(78,72,60,.4)';
-  x.lineWidth = 2;
+  x.strokeStyle = 'rgba(58,54,44,.55)';
+  x.lineWidth = 3;
   for (let r = 0; r <= rows; r++) {
     x.beginPath(); x.moveTo(0, r * rh); x.lineTo(512, r * rh); x.stroke();
     const off = (r % 2) * 64;
@@ -400,6 +400,42 @@ function glazeTexture(tint) {
     x.fillRect(0, (256 / 4) * r - 1.5, 256, 3);
     x.fillStyle = 'rgba(255,244,214,.10)';
     x.fillRect(0, (256 / 4) * r + 1.5, 256, 1.2);
+  }
+  return c;
+}
+
+/* 琉璃砖墙面：横砖层、错缝砌、砖面带釉光。
+   坛壁是砖砌的，不是瓦；只有屋顶才用筒瓦垄。 */
+function glazedBrickTexture(tint) {
+  const c = cvs(256, 256), x = c.getContext('2d');
+  const deep = tint === 'yellow' ? '#6b4a14' : '#1e2f25';
+  const mid  = tint === 'yellow' ? '#c5962b' : '#42684d';
+  const lit  = tint === 'yellow' ? '#f7d477' : '#93bd9a';
+  x.fillStyle = deep;
+  x.fillRect(0, 0, 256, 256);
+
+  const COLS = 4, ROWS = 8;
+  const bw = 256 / COLS, bh = 256 / ROWS;
+  for (let r = 0; r < ROWS; r++) {
+    const off = (r % 2) * bw * 0.5;
+    for (let i = -1; i <= COLS; i++) {
+      const bx = i * bw + off, by = r * bh;
+      const g = x.createLinearGradient(bx, by, bx + bw * 0.6, by + bh);
+      g.addColorStop(0, lit);
+      g.addColorStop(0.44, mid);
+      g.addColorStop(1, deep);
+      x.fillStyle = g;
+      x.fillRect(bx + 1.2, by + 1.4, bw - 2.4, bh - 2.8);
+      x.fillStyle = 'rgba(255,246,214,.15)';
+      x.fillRect(bx + 2, by + 2, bw - 4, Math.max(1, bh * 0.15));
+      x.fillStyle = 'rgba(28,18,8,.20)';
+      x.fillRect(bx + 1.2, by + bh - 2.6, bw - 2.4, 1.4);
+    }
+  }
+  // 釉面不均：几处淡淡的深浅斑
+  for (let i = 0; i < 70; i++) {
+    x.fillStyle = `rgba(${R() > 0.5 ? '0,0,0' : '255,240,200'},${rnd(0.01, 0.045)})`;
+    x.fillRect(rnd(0, 256), rnd(0, 256), rnd(8, 56), rnd(4, 20));
   }
   return c;
 }
@@ -520,7 +556,9 @@ const TEX = {
   red: mkTex(redWallTexture(), 1, 1),
   brick: mkTex(brickTexture(), 1, 1),
   yellow: mkTex(glazeTexture('yellow'), 1, 1),
+  glazedY: mkTex(glazedBrickTexture('yellow'), 1, 1),
   green: mkTex(glazeTexture('green'), 1, 1),
+  glazedG: mkTex(glazedBrickTexture('green'), 1, 1),
   grey: mkTex(greyTileTexture(), 1, 1),
   wood: mkTex(woodTexture(), 1, 1),
   bark: mkTex(barkTexture(), 1, 4),
@@ -583,16 +621,19 @@ function push(list, g, x, y, z, tile = 2.4) {
 const MAT = {
   earth: new THREE.MeshStandardMaterial({ map: TEX.earth, color: 0xcabfa6, roughness: 1, metalness: 0 }),
   eiye: new THREE.MeshStandardMaterial({ map: TEX.eiye, color: 0xcfd0c6, roughness: 0.9, metalness: 0 }),
-  paving: new THREE.MeshStandardMaterial({ map: TEX.paving, color: 0xa9a899, roughness: 0.97, metalness: 0 }),
+  paving: new THREE.MeshStandardMaterial({ map: TEX.paving, color: 0xe2dac6, roughness: 0.95, metalness: 0 }),
   marble: new THREE.MeshStandardMaterial({ map: TEX.marble, color: 0xe6e1d2, roughness: 0.84, metalness: 0 }),
   marbleDim: new THREE.MeshStandardMaterial({ map: TEX.marble, color: 0xcbc5b3, roughness: 0.9, metalness: 0 }),
   red: new THREE.MeshStandardMaterial({ map: TEX.red, color: 0xf6ece0, roughness: 0.96, metalness: 0 }),
   brick: new THREE.MeshStandardMaterial({ map: TEX.brick, color: 0xcdc7b9, roughness: 1, metalness: 0 }),
   yellow: new THREE.MeshStandardMaterial({ map: TEX.yellow, color: 0xf0d9a8, roughness: 0.54, metalness: 0.06 }),
-  green: new THREE.MeshStandardMaterial({ map: TEX.green, color: 0xd8e2d4, roughness: 0.56, metalness: 0.05 }),
+  glazedWall: new THREE.MeshStandardMaterial({ map: TEX.glazedY, color: 0xf4e4b8, roughness: 0.44, metalness: 0.07 }),
+  glazedWallG: new THREE.MeshStandardMaterial({ map: TEX.glazedG, color: 0xdfeade, roughness: 0.46, metalness: 0.06 }),
+  green: new THREE.MeshStandardMaterial({ map: TEX.green, color: 0xb9ccb6, roughness: 0.56, metalness: 0.05 }),
   grey: new THREE.MeshStandardMaterial({ map: TEX.grey, color: 0xc8c9c2, roughness: 0.72, metalness: 0.04 }),
   wood: new THREE.MeshStandardMaterial({ map: TEX.wood, color: 0xc9a094, roughness: 0.82, metalness: 0 }),
   darkWood: new THREE.MeshStandardMaterial({ color: 0x4a3a2c, roughness: 0.9 }),
+  board: new THREE.MeshStandardMaterial({ map: TEX.wood, color: 0x9d8a66, roughness: 0.80, metalness: 0 }),
   bark: new THREE.MeshLambertMaterial({ map: TEX.bark, color: 0xd8c9b4 }),
   barkGold: new THREE.MeshLambertMaterial({ map: TEX.barkGold, color: 0xc9b89f }),
   leaf: new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
@@ -602,9 +643,9 @@ const MAT = {
 
 /* ── 天空穹顶（单一固定天光，不分时辰） ───────────────────────────────── */
 const SKY_U = {
-  topColor: { value: new THREE.Color(0x6b8aa6) },
-  horColor: { value: new THREE.Color(0xe6cca8) },
-  botColor: { value: new THREE.Color(0xa08d72) },
+  topColor: { value: new THREE.Color(0x5c7f9d) },
+  horColor: { value: new THREE.Color(0xeed3a6) },
+  botColor: { value: new THREE.Color(0x9c8869) },
   sunColor: { value: new THREE.Color(0xffc98b) },
   sunDir: { value: new THREE.Vector3(-0.78, 0.40, 0.30).normalize() },
 };
@@ -625,11 +666,42 @@ const sky = new THREE.Mesh(
     fragmentShader: /* glsl */`
       uniform vec3 topColor, horColor, botColor, sunColor, sunDir;
       varying vec3 vDir;
+
+      /* 值噪声 + 四层叠加，用来做一层很淡的高云 */
+      float hash13(vec3 p){
+        return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+      }
+      float vnoise(vec3 p){
+        vec3 i = floor(p), f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        float a = mix(mix(hash13(i), hash13(i + vec3(1,0,0)), f.x),
+                      mix(hash13(i + vec3(0,1,0)), hash13(i + vec3(1,1,0)), f.x), f.y);
+        float b = mix(mix(hash13(i + vec3(0,0,1)), hash13(i + vec3(1,0,1)), f.x),
+                      mix(hash13(i + vec3(0,1,1)), hash13(i + vec3(1,1,1)), f.x), f.y);
+        return mix(a, b, f.z);
+      }
+      float fbm(vec3 p){
+        float v = 0.0, a = 0.54;
+        for (int i = 0; i < 4; i++) { v += a * vnoise(p); p *= 2.07; a *= 0.5; }
+        return v;
+      }
+
       void main(){
         vec3 d = normalize(vDir);
         float h = d.y;
         vec3 col = mix(horColor, topColor, pow(clamp(h,0.0,1.0), 0.62));
         col = mix(col, botColor, pow(clamp(-h,0.0,1.0), 0.42));
+
+        /* 云层：把视线投到一层云平面上取样，越靠地平线越薄 */
+        if (h > 0.004) {
+          vec2 cp = d.xz / (h + 0.16) * 0.95;
+          float c = fbm(vec3(cp * 1.15, 0.0));
+          c = smoothstep(0.50, 0.88, c);
+          float band = smoothstep(0.01, 0.26, h) * (0.55 + 0.45 * smoothstep(0.05, 0.55, h));
+          vec3 cloudLit = mix(vec3(0.90, 0.85, 0.78), vec3(1.0, 0.98, 0.93), c);
+          col = mix(col, cloudLit, c * band * 0.62);
+        }
+
         float s = max(dot(d, normalize(sunDir)), 0.0);
         col += sunColor * pow(s, 1400.0) * 3.2;      // 日轮
         col += sunColor * pow(s, 14.0) * 0.22;       // 近日光晕
@@ -644,11 +716,11 @@ sky.frustumCulled = false;
 scene.add(sky);
 
 /* ── 光照：一套固定的斜阳 ─────────────────────────────────────────────── */
-const hemi = new THREE.HemisphereLight(0xbcd2e0, 0x645a47, 0.62);
+const hemi = new THREE.HemisphereLight(0xa9c4d6, 0x6a5c45, 0.46);
 scene.add(hemi);
 
 const SUN_DIR = new THREE.Vector3(-0.78, 0.40, 0.30).normalize();
-const sun = new THREE.DirectionalLight(0xffc286, 2.55);
+const sun = new THREE.DirectionalLight(0xffc98f, 3.15);
 sun.position.copy(SUN_DIR).multiplyScalar(320);
 sun.castShadow = true;
 const SD = QS.has('sd') ? Math.max(512, +QS.get('sd')) : 4096;
@@ -660,16 +732,23 @@ sun.shadow.camera.bottom = -168;
 sun.shadow.camera.near = 10;
 sun.shadow.camera.far = 760;
 sun.shadow.bias = -0.0002;
-sun.shadow.normalBias = 0.09;
+sun.shadow.normalBias = 0.035;
 sun.shadow.autoUpdate = true;      // 前几帧烘一次，之后关掉
 scene.add(sun);
 scene.add(sun.target);
 
-const rim = new THREE.DirectionalLight(0xa8bccd, 0.30);
-rim.position.set(180, 90, -160);
+/* 补光：太阳在西，从东南看坛子时正面全是暗部。
+   这盏放在东南上方，只提暗部、不夺主光，琉璃砖才看得清。 */
+const rim = new THREE.DirectionalLight(0xffd9ae, 0.46);
+rim.position.set(150, 96, 168);
 scene.add(rim);
 
-const amb = new THREE.AmbientLight(0xffffff, 0.13);
+/* 冷色反侧微光，给暗部一点空气色，避免死黑 */
+const fill = new THREE.DirectionalLight(0x9db6cc, 0.16);
+fill.position.set(-170, 80, -150);
+scene.add(fill);
+
+const amb = new THREE.AmbientLight(0xfff2e0, 0.10);
 scene.add(amb);
 
 /* ── 地面 ─────────────────────────────────────────────────────────────────
